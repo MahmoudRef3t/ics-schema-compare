@@ -25,12 +25,12 @@ jobs:
         run: |
           set -x
           rm -rf /tmp/extracted && mkdir -p /tmp/extracted
-          ZIP=$(ls -1t *.zip 2>/dev/null | head -1)
+          ZIP=$(ls -1 *.zip 2>/dev/null | sort | tail -1)
           echo "archive: $ZIP"
           test -n "$ZIP"
           unzip -q -o "$ZIP" -d /tmp/extracted
           rsync -a --exclude '.git' --exclude '.github' /tmp/extracted/ ./
-          rm -f "$ZIP"
+          rm -f *.zip
       - name: Commit the materialized files
         run: |
           set -x
