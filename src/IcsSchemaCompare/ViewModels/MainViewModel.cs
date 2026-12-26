@@ -497,7 +497,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RebuildScript();
         StatusText = ChangedCount == 0
             ? Strings.NoDifferencesText
-            : Strings.DoneText + " · " + ChangedCount.ToString("N0") + " / " + TotalObjects.ToString("N0") + " object";
+            : Strings.DoneText + " · \u200E" + ChangedCount.ToString("N0") + " / " + TotalObjects.ToString("N0") + "\u200E";
         SelectedRow = Rows.FirstOrDefault(r => !r.IsSame);
     }
 

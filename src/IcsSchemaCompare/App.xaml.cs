@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -95,28 +96,36 @@ public partial class App : Application
         {
             const int width = 1366;
             const int height = 660;
-            window.Width = width;
-            window.Height = height;
             window.UpdateLayout();
-            AppLog.Info("Capture: window " + window.ActualWidth + "x" + window.ActualHeight);
-            (window as MainWindow)?.ScrollScriptToSelection();
-            window.UpdateLayout();
+
+            // Render the window content as a standalone visual at the agreed size.
+            // The runner's screen can be smaller than 1366 wide, and a window that the OS
+            // clamped would clip the right-hand controls; a detached visual cannot be clamped.
             var root = window.Content as FrameworkElement;
             var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             if (root != null)
             {
-                AppLog.Info("Capture: root " + root.ActualWidth + "x" + root.ActualHeight);
-                root.Width = width;
-                root.Height = height;
-                root.Measure(new Size(width, height));
-                root.Arrange(new Rect(0, 0, width, height));
-                root.UpdateLayout();
-                bmp.Render(root);
+                window.Content = null;
+                var background = Application.Current.TryFindResource("WindowBg") as Brush ?? Brushes.White;
+                var host = new Border
+                {
+                    Width = width,
+                    Height = height,
+                    Background = background,
+                    DataContext = window.DataContext,
+                    Child = root
+                };
+                host.Measure(new Size(width, height));
+                host.Arrange(new Rect(0, 0, width, height));
+                host.UpdateLayout();
+                AppLog.Info("Capture: host " + host.ActualWidth + "x" + host.ActualHeight + " root " + root.ActualWidth + "x" + root.ActualHeight);
+                bmp.Render(host);
             }
             else
             {
                 bmp.Render(window);
             }
+
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bmp));
             var dir = Path.GetDirectoryName(Path.GetFullPath(path));
