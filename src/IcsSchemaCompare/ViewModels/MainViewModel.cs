@@ -46,7 +46,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         TypeNodes = new ObservableCollection<TypeNodeViewModel>
         {
-            new(null, Strings.AllTypesText, Strings),
             new(ObjectKind.StoredProcedure, "Stored Procedures", Strings),
             new(ObjectKind.Table, "Tables", Strings),
             new(ObjectKind.View, "Views", Strings),
@@ -281,7 +280,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             var kind = _selectedType?.Kind;
             if (kind == null)
-                return Strings.AllTypesText + " · " + RowsView.Cast<object>().Count();
+                return Strings.AllTypesText;
             var count = _result == null ? 0 : _result.Entries.Count(e => e.Kind == kind && e.Status != DiffStatus.Same);
             return ObjectKindText.Plural(kind.Value) + " · " + count.ToString("N0");
         }
@@ -314,7 +313,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public int ChangedCount => _result?.ChangedCount ?? 0;
     public int TotalObjects => _result?.Entries.Count ?? 0;
-    public string DiffSummary => ChangedCount.ToString("N0") + " " + Strings.DiffWordText + " " + TotalObjects.ToString("N0") + " object";
+    public string DiffSummary => (Strings.IsArabic ? "من " : "of ") + TotalObjects.ToString("N0") + " object";
     public double ChangedPercent => TotalObjects == 0 ? 0 : Math.Round(ChangedCount * 100.0 / TotalObjects, 0);
     public string ProgressText => ChangedPercent.ToString("0") + "%";
 
@@ -471,7 +470,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var legend in Legend)
             legend.Count = legend.Status == null ? result.Entries.Count : result.CountByStatus(legend.Status.Value);
 
-        var firstWithDiffs = TypeNodes.Skip(1).OrderByDescending(t => t.Count).FirstOrDefault(t => t.Count > 0) ?? TypeNodes[0];
+        var firstWithDiffs = TypeNodes.OrderByDescending(t => t.Count).FirstOrDefault(t => t.Count > 0) ?? TypeNodes[0];
         _selectedType = firstWithDiffs;
         foreach (var n in TypeNodes) n.IsSelected = ReferenceEquals(n, firstWithDiffs);
 
@@ -552,6 +551,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _plan = _scriptBuilder.Build(_result, keys);
         ScriptLines = BuildLines(_plan.Statements, false);
         UndoLines = BuildLines(_plan.UndoStatements(), true);
+        RecomputeObjectChangeCounts();
         Raise(nameof(ScriptLineCount));
         Raise(nameof(ScriptLineCountText));
         Raise(nameof(ScriptObjectCount));
@@ -559,6 +559,25 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Raise(nameof(CanRun));
         Raise(nameof(SelectedObjectChangedText));
         RefreshCommands();
+    }
+
+    private void RecomputeObjectChangeCounts()
+    {
+        _objectChangedCounts.Clear();
+        foreach (var st in _plan.Statements)
+        {
+            if (st.IsSeparator || st.IsWarning) continue;
+            int changed = 0;
+            if (!string.IsNullOrEmpty(st.OldText))
+            {
+                foreach (var d in LineDiffer.Diff(st.OldText, st.Text))
+                {
+                    if (d.Kind == DiffLineKind.Added || d.Kind == DiffLineKind.Removed) changed++;
+                }
+            }
+            _objectChangedCounts.TryGetValue(st.ObjectKey, out var existing);
+            _objectChangedCounts[st.ObjectKey] = existing + changed;
+        }
     }
 
     private List<ScriptLineViewModel> BuildLines(IReadOnlyList<ScriptStatement> statements, bool isUndo)
@@ -776,7 +795,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Strings.SetArabic(arabic);
         foreach (var row in Rows) row.RaiseLanguage();
         foreach (var node in TypeNodes) node.Raise(nameof(TypeNodeViewModel.CountText));
-        TypeNodes[0].Label = Strings.AllTypesText;
         Legend[0].Label = Strings.DifferentText;
         Legend[1].Label = Strings.OnlyInSourceText;
         Legend[2].Label = Strings.OnlyInTargetText;

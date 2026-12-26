@@ -121,7 +121,7 @@ public sealed class SchemaReader
                 {
                     Name = r.GetString(2),
                     IsUnique = r.GetBoolean(3),
-                    IsClustered = r.GetInt32(4) == 1,
+                    IsClustered = Convert.ToInt32(r.GetValue(4)) == 1,
                     FilterDefinition = r.IsDBNull(6) ? "" : r.GetString(6),
                     IsDisabled = r.GetBoolean(7),
                     IsPrimaryKey = r.GetBoolean(8),

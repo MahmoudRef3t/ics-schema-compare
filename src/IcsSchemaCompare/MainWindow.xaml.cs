@@ -52,6 +52,11 @@ public partial class MainWindow : Window
         }
     }
 
+    public void ScrollScriptToSelection()
+    {
+        if (ViewModel.SelectedRow != null) OnScrollToObject(ViewModel.SelectedRow.Key);
+    }
+
     private void OnScrollToObject(string objectKey)
     {
         var lines = ViewModel.ScriptLines;

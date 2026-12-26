@@ -81,13 +81,21 @@ public partial class App : Application
     {
         try
         {
+            const int width = 1366;
+            const int height = 660;
+            window.Width = width;
+            window.Height = height;
+            window.UpdateLayout();
+            (window as MainWindow)?.ScrollScriptToSelection();
             window.UpdateLayout();
             var root = window.Content as FrameworkElement;
-            var width = (int)Math.Ceiling(window.ActualWidth == 0 ? window.Width : window.ActualWidth);
-            var height = (int)Math.Ceiling(window.ActualHeight == 0 ? window.Height : window.ActualHeight);
-            var bmp = new RenderTargetBitmap(Math.Max(width, 1), Math.Max(height, 1), 96, 96, PixelFormats.Pbgra32);
+            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             if (root != null)
             {
+                root.Width = width;
+                root.Height = height;
+                root.Measure(new Size(width, height));
+                root.Arrange(new Rect(0, 0, width, height));
                 root.UpdateLayout();
                 bmp.Render(root);
             }

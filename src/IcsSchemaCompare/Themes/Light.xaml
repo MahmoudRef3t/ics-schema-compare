@@ -5,8 +5,8 @@
     <SolidColorBrush x:Key="CardBorder" Color="#E3E6EB"/>
     <SolidColorBrush x:Key="DividerBrush" Color="#EDEFF3"/>
     <SolidColorBrush x:Key="TextPrimary" Color="#1D2330"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#5B6472"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#98A0AE"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#4B5462"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#6E7686"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#2563EB"/>
     <SolidColorBrush x:Key="AccentHover" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#EAF1FF"/>
@@ -26,11 +26,11 @@
     <SolidColorBrush x:Key="InputBorder" Color="#E3E6EB"/>
     <SolidColorBrush x:Key="CodeBg" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="GutterBg" Color="#FCFCFD"/>
-    <SolidColorBrush x:Key="LineNumberFg" Color="#AEB5C2"/>
+    <SolidColorBrush x:Key="LineNumberFg" Color="#98A1B0"/>
     <SolidColorBrush x:Key="AddedBg" Color="#E9F7EF"/>
     <SolidColorBrush x:Key="RemovedBg" Color="#FDECEC"/>
     <SolidColorBrush x:Key="SeparatorBg" Color="#F1F3F7"/>
-    <SolidColorBrush x:Key="SeparatorFg" Color="#5B6472"/>
+    <SolidColorBrush x:Key="SeparatorFg" Color="#4B5462"/>
     <SolidColorBrush x:Key="ToggleOffBg" Color="#DDE1E8"/>
     <SolidColorBrush x:Key="ToggleKnob" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="WindowButtonHover" Color="#E9ECF1"/>

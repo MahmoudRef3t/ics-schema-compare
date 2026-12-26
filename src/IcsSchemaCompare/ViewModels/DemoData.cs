@@ -58,7 +58,11 @@ END";
             CompatibilityLevel = 100
         };
 
-        var schemas = new List<string> { "dbo", "10", "101", "102" };
+        var schemas = new List<string>
+        {
+            "dbo", "10", "101", "102", "2", "3", "5", "7", "11", "12", "13", "15", "16", "17",
+            "18", "19", "20", "21", "22", "25", "26", "27", "30", "31", "32", "40", "41"
+        };
         foreach (var s in schemas)
         {
             if (!source && s == "102") continue; // 102 only in source -> schema diff
@@ -82,7 +86,7 @@ END";
 
         int filler = 3240 - 130 - (source ? 77 : 29);
         for (int i = 0; i < filler; i++)
-            snap.Objects.Add(Proc("dbo", "SP_FILLER_" + i.ToString("0000"), ProcBody("SP_FILLER_" + i, i, source)));
+            snap.Objects.Add(Proc("dbo", "SP_FILLER_" + i.ToString("0000"), ProcBody("SP_FILLER_" + i, i, true)));
 
         for (int i = 0; i < 12; i++)
         {
@@ -102,9 +106,16 @@ END";
 
         for (int i = 0; i < 6; i++)
             snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_ACC_" + i.ToString("00"), "CREATE VIEW [dbo].[VW_ACC_" + i + "] AS SELECT * FROM ACC_T00" + (source ? " WHERE 1=1" : "")));
-        if (source) snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_SRC_ONLY", "CREATE VIEW [dbo].[VW_SRC_ONLY] AS SELECT 1 AS X"));
-        else snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_TGT_ONLY", "CREATE VIEW [dbo].[VW_TGT_ONLY] AS SELECT 1 AS X"));
-        for (int i = 0; i < 83 - 6 - 1; i++)
+        if (source)
+        {
+            snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_SRC_ONLY", "CREATE VIEW [dbo].[VW_SRC_ONLY] AS SELECT 1 AS X"));
+            snap.Objects.Add(Module(ObjectKind.View, "sales", "VW_SRC_ONLY_2", "CREATE VIEW [sales].[VW_SRC_ONLY_2] AS SELECT 2 AS X"));
+        }
+        else
+        {
+            snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_TGT_ONLY", "CREATE VIEW [dbo].[VW_TGT_ONLY] AS SELECT 1 AS X"));
+        }
+        for (int i = 0; i < (source ? 83 - 6 - 2 : 83 - 6 - 1); i++)
             snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_FILL_" + i.ToString("000"), "CREATE VIEW [dbo].[VW_FILL_" + i + "] AS SELECT 1 AS X"));
 
         snap.Objects.Add(Module(ObjectKind.Function, "dbo", "FN_ACC_BAL", "CREATE FUNCTION [dbo].[FN_ACC_BAL](@id int) RETURNS decimal(18,2) AS BEGIN RETURN (SELECT SUM(AMT) FROM GL_COST WHERE ACC_ID = @id)" + (source ? "" : " + 0") + " END"));
@@ -116,7 +127,7 @@ END";
             snap.Objects.Add(Module(ObjectKind.Trigger, "dbo", "TR_ACC_" + i.ToString("00"), "CREATE TRIGGER [dbo].[TR_ACC_" + i + "] ON [dbo].[ACC_T00] AFTER INSERT AS BEGIN SET NOCOUNT ON;" + (source ? " UPDATE ACC_JOURNAL SET POSTED = 1;" : "") + " END"));
         if (source) snap.Objects.Add(Module(ObjectKind.Trigger, "dbo", "TR_SRC_ONLY", "CREATE TRIGGER [dbo].[TR_SRC_ONLY] ON [dbo].[ACC_T00] AFTER INSERT AS BEGIN SET NOCOUNT ON; END"));
         else snap.Objects.Add(Module(ObjectKind.Trigger, "dbo", "TR_TGT_ONLY", "CREATE TRIGGER [dbo].[TR_TGT_ONLY] ON [dbo].[ACC_T00] AFTER INSERT AS BEGIN SET NOCOUNT ON; END"));
-        for (int i = 0; i < 81; i++)
+        for (int i = 0; i < 82; i++)
             snap.Objects.Add(Module(ObjectKind.Trigger, "dbo", "TR_FILL_" + i.ToString("000"), "CREATE TRIGGER [dbo].[TR_FILL_" + i + "] ON [dbo].[ACC_T00] AFTER INSERT AS BEGIN SET NOCOUNT ON; END"));
 
         snap.Index();
@@ -137,11 +148,8 @@ END";
 
     private static string ProcSchema(int i)
     {
-        if (i == 3) return "10";
-        if (i == 5) return "101";
-        if (i == 7) return "102";
-        if (i % 17 == 0) return "101";
-        return "dbo";
+        var names = new[] { "dbo", "dbo", "dbo", "dbo", "sales", "inv", "hr", "clinic", "gl", "acc", "10", "101", "102", "20" };
+        return names[i % names.Length];
     }
 
     private static DbObject Proc(string schema, string name, string body) => new()
