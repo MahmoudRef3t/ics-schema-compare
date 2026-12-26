@@ -50,3 +50,12 @@ IcsSchemaCompare.exe --demo --shot screenshots\main.png
 ```
 
 `--demo` fills the window with sample data; `--smoke` opens the window, writes a log line and exits.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push:
+
+- `test` (ubuntu): unit tests plus a live cycle against a SQL Server container - it creates two throwaway
+  databases, compares them, applies the generated script and re-compares, expecting zero differences.
+- `windows`: publishes the framework-dependent single exe, starts it once (`--smoke`), renders three
+  screenshots of the real window, uploads them as artifacts and refreshes the `trial` release.
