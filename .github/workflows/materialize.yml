@@ -41,7 +41,11 @@ jobs:
             echo "nothing to commit"
           else
             git commit -m "materialize source"
-            git push origin HEAD:main
+            for i in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              echo "push rejected, retrying after rebase"
+              git pull --rebase origin main || git rebase --abort || true
+            done
           fi
 
   test:
