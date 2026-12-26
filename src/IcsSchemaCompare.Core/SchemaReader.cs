@@ -240,24 +240,24 @@ public sealed class SchemaReader
         await using var r = await cmd.ExecuteReaderAsync(CommandBehavior.SequentialAccess, ct);
         while (await r.ReadAsync(ct))
         {
-            var obj = new DbObject
+            // SequentialAccess: columns must be read in ordinal order
+            var schema = r.GetString(0);
+            var name = r.GetString(1);
+            var hasDefinition = !r.IsDBNull(2);
+            var definition = hasDefinition ? r.GetString(2) : "";
+            var ansiNulls = !r.IsDBNull(3) && r.GetBoolean(3);
+            var quotedIdentifier = !r.IsDBNull(4) && r.GetBoolean(4);
+
+            snapshot.Objects.Add(new DbObject
             {
                 Kind = kind,
-                Schema = r.GetString(0),
-                Name = r.GetString(1),
-                UsesAnsiNulls = !r.IsDBNull(3) && r.GetBoolean(3),
-                UsesQuotedIdentifier = !r.IsDBNull(4) && r.GetBoolean(4)
-            };
-            if (r.IsDBNull(2))
-            {
-                obj.IsEncrypted = true;
-                obj.ModuleDefinition = "";
-            }
-            else
-            {
-                obj.ModuleDefinition = r.GetString(2);
-            }
-            snapshot.Objects.Add(obj);
+                Schema = schema,
+                Name = name,
+                ModuleDefinition = definition,
+                IsEncrypted = !hasDefinition,
+                UsesAnsiNulls = ansiNulls,
+                UsesQuotedIdentifier = quotedIdentifier
+            });
         }
     }
 
