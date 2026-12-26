@@ -29,7 +29,20 @@ public partial class App : Application
         var settings = ConnectionStore.Load();
         ThemeService.Apply(settings.DarkMode);
 
-        var window = new MainWindow();
+        if (HasFlag(args, "--smoke") || HasFlag(args, "--shot"))
+            StartWatchdog();
+
+        MainWindow window;
+        try
+        {
+            window = new MainWindow();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Startup failed while creating the main window", ex);
+            Shutdown(3);
+            return;
+        }
         MainWindow = window;
 
         if (DemoMode) window.ViewModel.LoadDemo();
@@ -45,6 +58,8 @@ public partial class App : Application
             window.ViewModel.ActiveTab = tab;
 
         window.Show();
+
+        AppLog.Info("Window shown: " + window.ActualWidth + "x" + window.ActualHeight);
 
         var shotIndex = IndexOfFlag(args, "--shot");
         if (shotIndex >= 0 && shotIndex + 1 < args.Length)
@@ -95,6 +110,18 @@ public partial class App : Application
         }
     }
 
+    private static void StartWatchdog()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        timer.Tick += (_, _) =>
+        {
+            AppLog.Error("Watchdog: the app did not finish its headless run within 30s, exiting");
+            timer.Stop();
+            Current.Shutdown(4);
+        };
+        timer.Start();
+    }
+
     private static bool HasFlag(string[] args, string flag)
     {
         foreach (var a in args)
@@ -113,10 +140,16 @@ public partial class App : Application
     {
         AppLog.Error("Unhandled UI exception", e.Exception);
         e.Handled = true;
+        var win = MainWindow as MainWindow;
+        if (win == null || !win.IsLoaded)
+        {
+            // a startup failure must not leave a headless process hanging
+            Current.Shutdown(5);
+            return;
+        }
         try
         {
-            var win = MainWindow as MainWindow;
-            win?.ShowInlineError(e.Exception.Message);
+            win.ShowInlineError(e.Exception.Message);
         }
         catch
         {
