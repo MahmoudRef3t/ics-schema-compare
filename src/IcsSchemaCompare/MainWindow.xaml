@@ -1,0 +1,585 @@
+<Window x:Class="IcsSchemaCompare.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="ICS Schema Compare" Height="660" Width="1366" MinHeight="600" MinWidth="1180"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        Background="{DynamicResource WindowBg}" FontFamily="Segoe UI" FontSize="12"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Border BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" Background="{DynamicResource WindowBg}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="36"/>
+            </Grid.RowDefinitions>
+
+            <!-- ===== Title bar ===== -->
+            <Grid Grid.Row="0" Background="{DynamicResource WindowBg}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="22" Height="22" CornerRadius="6" Background="{DynamicResource AccentBrush}" Margin="10,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="◆" Foreground="White" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding Strings.AppName}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource BadgeBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="{DynamicResource GreenBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBlock Text="{Binding EngineBadge}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Content="{Binding Strings.ProjectsText}" Style="{StaticResource OutlineButton}" Padding="9,3" FontSize="11" Margin="8,0,0,0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border Background="{DynamicResource GreySoft}" CornerRadius="6" Padding="2" Margin="0,0,6,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="AR" Command="{Binding SetArabicCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="7,2"/>
+                            <Button Content="EN" Command="{Binding SetEnglishCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="7,2"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Background="{DynamicResource GreySoft}" CornerRadius="6" Padding="2">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{Binding Strings.DayText}" Command="{Binding SetLightCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="7,2"/>
+                            <Button Content="{Binding Strings.NightText}" Command="{Binding SetDarkCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="7,2"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="—" Style="{StaticResource WindowButton}" Click="Minimize_Click" FontSize="11"/>
+                    <Button Content="□" Style="{StaticResource WindowButton}" Click="Maximize_Click" FontSize="11"/>
+                    <Button Content="✕" Style="{StaticResource CloseButton}" Click="Close_Click" FontSize="11"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ===== Source / Target header ===== -->
+            <Grid Grid.Row="1" Margin="10,2,10,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="128"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Command="{Binding PickSourceCommand}" HorizontalContentAlignment="Stretch" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource GreenBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding SourceTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding SourceSubtitle}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Strings.SourceText}" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Button>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="{Binding Strings.SourceTargetHint}" FontSize="8.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" Margin="0,0,0,3"/>
+                    <TextBlock Text="⟶" FontSize="17" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/>
+                </StackPanel>
+
+                <Button Grid.Column="2" Command="{Binding PickTargetCommand}" HorizontalContentAlignment="Stretch" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="10" Padding="12,8">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{DynamicResource OrangeBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{Binding TargetTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding TargetSubtitle}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding Strings.TargetText}" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                    </Grid>
+                </Button>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding Strings.LastCompareText}" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
+                        <TextBlock Text="{Binding LastCompareText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                    <Button Content="{Binding Strings.RefreshText}" Command="{Binding RefreshCommand}" Style="{StaticResource OutlineButton}" Margin="0,0,8,0"/>
+                    <Button Content="{Binding Strings.CompareText}" Command="{Binding CompareCommand}" Style="{StaticResource PrimaryButton}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- ===== Main content ===== -->
+            <Grid Grid.Row="2" Margin="10,0,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="248"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="*" MinWidth="330"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="1.35*" MinWidth="430"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- left: result summary -->
+                <Border Grid.Column="0" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="12,10,10,0">
+                            <TextBlock Text="{Binding Strings.ResultTitleText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
+                            <Border HorizontalAlignment="Right" Background="{DynamicResource OrangeSoft}" CornerRadius="5" Padding="6,1">
+                                <TextBlock Text="{Binding ChangedCount}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OrangeBrush}"/>
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Grid.Row="1" Margin="12,8,12,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding ChangedCount}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="{Binding DiffSummary}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
+                            </StackPanel>
+                            <ProgressBar Value="{Binding ChangedPercent}" Maximum="100" Height="6" Margin="0,8,0,0" Background="Transparent" BorderThickness="0">
+                                <ProgressBar.Template>
+                                    <ControlTemplate TargetType="ProgressBar">
+                                        <Border Background="{DynamicResource GreySoft}" CornerRadius="3" ClipToBounds="True">
+                                            <Grid>
+                                                <Border x:Name="PART_Track"/>
+                                                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{DynamicResource OrangeBrush}" CornerRadius="3"/>
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ProgressBar.Template>
+                            </ProgressBar>
+                        </StackPanel>
+
+                        <ListBox Grid.Row="2" Margin="0,8,0,0" Background="Transparent" BorderThickness="0" ItemsSource="{Binding TypeNodes}"
+                                 SelectedItem="{Binding SelectedType, Mode=TwoWay}" ItemContainerStyle="{StaticResource TypeItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="30">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Width="11" Height="11" CornerRadius="3" Background="{DynamicResource GreySoft}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding CountText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <Border Grid.Row="3" Height="1" Background="{DynamicResource DividerBrush}" Margin="10,8,10,0"/>
+
+                        <StackPanel Grid.Row="4" Margin="12,8,12,0">
+                            <TextBlock Text="{Binding Strings.StatusTitleText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding Legend}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.SelectLegendCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}" HorizontalContentAlignment="Stretch" Padding="0" Margin="0,1">
+                                            <Grid Height="24">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border x:Name="Sq" Grid.Column="0" Width="10" Height="10" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource GreySoft}"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding CountText}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="Different">
+                                                <Setter TargetName="Sq" Property="Background" Value="{DynamicResource OrangeBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="OnlyInSource">
+                                                <Setter TargetName="Sq" Property="Background" Value="{DynamicResource RedBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="OnlyInTarget">
+                                                <Setter TargetName="Sq" Property="Background" Value="{DynamicResource PurpleBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="Same">
+                                                <Setter TargetName="Sq" Property="Background" Value="{DynamicResource TextMuted}"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Border Grid.Row="5" Height="1" Background="{DynamicResource DividerBrush}" Margin="10,6,10,0"/>
+
+                        <Grid Grid.Row="6" Margin="12,8,12,10">
+                            <TextBlock Text="{Binding Strings.ShowSameText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            <CheckBox Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="{Binding ShowIdentical, Mode=TwoWay}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- middle: object list -->
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="12,10,12,8">
+                            <TextBlock Text="{Binding SelectedTypeTitle}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="{Binding Strings.SortedByNameText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Grid Grid.Row="1" Margin="12,0,12,8">
+                            <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30"/>
+                            <TextBlock Text="{Binding Strings.SearchHintText}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="Ctrl+F" FontSize="10" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </Grid>
+
+                        <Grid Grid.Row="2" Margin="12,0,12,0" Height="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="66"/>
+                                <ColumnDefinition Width="84"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Text="{Binding Strings.ColObjectText}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Strings.ColSchemaText}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            <TextBlock Grid.Column="3" Text="{Binding Strings.ColStatusText}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Grid.Row="2" Height="1" Background="{DynamicResource DividerBrush}" VerticalAlignment="Bottom"/>
+
+                        <ListBox Grid.Row="3" ItemsSource="{Binding RowsView}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                                 ItemContainerStyle="{StaticResource RowItem}" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" Margin="0,2,0,0">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="29" Margin="12,0,12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="66"/>
+                                            <ColumnDefinition Width="84"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked, Mode=TwoWay}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        <Border Grid.Column="2" Background="{DynamicResource GreySoft}" CornerRadius="4" Padding="6,1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Schema}" FontSize="10" Foreground="{DynamicResource TextSecondary}"/>
+                                        </Border>
+                                        <Border Grid.Column="3" CornerRadius="4" Padding="6,1" HorizontalAlignment="Right" VerticalAlignment="Center" MinWidth="70">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource GreySoft}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StatusKey}" Value="Different">
+                                                            <Setter Property="Background" Value="{DynamicResource OrangeSoft}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusKey}" Value="OnlyInSource">
+                                                            <Setter Property="Background" Value="{DynamicResource RedSoft}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusKey}" Value="OnlyInTarget">
+                                                            <Setter Property="Background" Value="{DynamicResource PurpleSoft}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="10" HorizontalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding StatusKey}" Value="Different">
+                                                                <Setter Property="Foreground" Value="{DynamicResource OrangeBrush}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding StatusKey}" Value="OnlyInSource">
+                                                                <Setter Property="Foreground" Value="{DynamicResource RedBrush}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding StatusKey}" Value="OnlyInTarget">
+                                                                <Setter Property="Foreground" Value="{DynamicResource PurpleBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <!-- right: script / undo / report -->
+                <Border Grid.Column="4" Style="{StaticResource Card}">
+                    <TabControl x:Name="ScriptTabs" Style="{StaticResource FlatTabControl}" SelectedIndex="{Binding ActiveTab, Mode=TwoWay}" BorderThickness="0">
+                        <TabItem Header="{Binding Strings.TabSyncText}" Style="{StaticResource FlatTabItem}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="12,7,12,7">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedObjectTitle}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="260"/>
+                                        <Ellipse Width="5" Height="5" Fill="{DynamicResource OrangeBrush}" Margin="7,0,5,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding SelectedObjectChangedText}" FontSize="10" Foreground="{DynamicResource OrangeBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ScriptLineCountText}" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Button Content="{Binding Strings.CopyText}" Command="{Binding CopyScriptCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="6,3"/>
+                                        <Button Content="{Binding Strings.SaveText}" Command="{Binding SaveScriptCommand}" Style="{StaticResource OutlineButton}" FontSize="10.5" Padding="7,3" Margin="4,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{DynamicResource CodeBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0">
+                                    <ListBox x:Name="ScriptList" ItemsSource="{Binding ScriptLines}" Background="Transparent" BorderThickness="0"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter/>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Border x:Name="Sep" Background="{DynamicResource SeparatorBg}" Padding="10,4" Visibility="{Binding IsSeparator, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding Title}" FontSize="10" Foreground="{DynamicResource SeparatorFg}" FontFamily="Consolas"/>
+                                                    </Border>
+                                                    <Grid x:Name="Code" Visibility="{Binding IsSeparator, Converter={StaticResource InverseBoolToVis}}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="42"/>
+                                                            <ColumnDefinition Width="14"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding NumberText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource LineNumberFg}" TextAlignment="Right" Margin="0,0,8,0" Padding="0,2"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Prefix}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource GreenBrush}" Padding="0,2"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource CodeText}" Padding="0,2" TextWrapping="NoWrap"/>
+                                                    </Grid>
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="Added">
+                                                        <Setter TargetName="Code" Property="Background" Value="{DynamicResource AddedBg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="Removed">
+                                                        <Setter TargetName="Code" Property="Background" Value="{DynamicResource RemovedBg}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Kind}" Value="Warning">
+                                                        <Setter TargetName="Code" Property="Background" Value="{DynamicResource GreySoft}"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="{Binding Strings.TabUndoText}" Style="{StaticResource FlatTabItem}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="12,7,12,7">
+                                    <TextBlock Text="{Binding Strings.UndoTitleText}" FontSize="10" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="{Binding Strings.CopyText}" Command="{Binding CopyScriptCommand}" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="6,3"/>
+                                        <Button Content="{Binding Strings.SaveText}" Command="{Binding SaveScriptCommand}" Style="{StaticResource OutlineButton}" FontSize="10.5" Padding="7,3" Margin="4,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1" Background="{DynamicResource CodeBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0">
+                                    <ListBox ItemsSource="{Binding UndoLines}" Background="Transparent" BorderThickness="0"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter/>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Border x:Name="Sep" Background="{DynamicResource SeparatorBg}" Padding="10,4" Visibility="{Binding IsSeparator, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="{Binding Title}" FontSize="10" Foreground="{DynamicResource SeparatorFg}" FontFamily="Consolas"/>
+                                                    </Border>
+                                                    <Grid Visibility="{Binding IsSeparator, Converter={StaticResource InverseBoolToVis}}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="42"/>
+                                                            <ColumnDefinition Width="14"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding NumberText}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource LineNumberFg}" TextAlignment="Right" Margin="0,0,8,0" Padding="0,2"/>
+                                                        <TextBlock Grid.Column="2" Text="{Binding Text}" FontFamily="Consolas" FontSize="11.5" Foreground="{DynamicResource CodeText}" Padding="0,2" TextWrapping="NoWrap"/>
+                                                    </Grid>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+
+                        <TabItem Header="{Binding Strings.TabReportText}" Style="{StaticResource FlatTabItem}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="12,7,12,7">
+                                    <TextBlock Text="{Binding StatusText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Border Grid.Row="1" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0">
+                                    <ListBox ItemsSource="{Binding ReportRows}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                <Setter Property="Padding" Value="0"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter/>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="12,4">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="34"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="54"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Index}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding ObjectLabel}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" MaxHeight="34"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding StatusText}" FontSize="10" HorizontalAlignment="Right">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource GreenBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Success}" Value="False">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource RedBrush}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+                            </Grid>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Grid>
+
+            <!-- ===== Status bar ===== -->
+            <Border Grid.Row="3" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,8,0,0">
+                <Grid Margin="12,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ScriptObjectCountText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                        <TextBlock Text=" · " FontSize="11" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Text="{Binding ScriptLineCountText}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBlock Text="{Binding Strings.SelectedText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="8,0,0,0"/>
+                        <Ellipse Width="5" Height="5" Fill="{DynamicResource GreenBrush}" Margin="14,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding TargetReadyText}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,14,0" TextTrimming="CharacterEllipsis" MaxWidth="320"/>
+                        <Button Content="{Binding Strings.UndoScriptText}" Command="{Binding ShowUndoCommand}" Style="{StaticResource GhostButton}" FontSize="11" Margin="0,0,8,0"/>
+                        <Button Content="{Binding Strings.SaveText}" Command="{Binding SaveScriptCommand}" Style="{StaticResource OutlineButton}" FontSize="11" Padding="10,5" Margin="0,0,8,0"/>
+                        <Button Content="{Binding Strings.ExecuteText}" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" FontSize="11.5" Padding="14,6" IsEnabled="{Binding CanRun}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,17 @@
+<Application x:Class="IcsSchemaCompare.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:IcsSchemaCompare">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Light.xaml"/>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <local:BoolToVisibilityConverter x:Key="BoolToVis"/>
+            <local:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
+            <local:InverseBooleanConverter x:Key="InverseBool"/>
+            <local:EmptyStringToVisibilityConverter x:Key="EmptyToCollapsed"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

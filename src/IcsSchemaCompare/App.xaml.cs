@@ -1,0 +1,126 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using IcsSchemaCompare.Core;
+using IcsSchemaCompare.Services;
+using IcsSchemaCompare.ViewModels;
+
+namespace IcsSchemaCompare;
+
+public partial class App : Application
+{
+    public static bool DemoMode { get; private set; }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        AppPaths.EnsureAll();
+        DispatcherUnhandledException += OnUnhandled;
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            AppLog.Error("Unhandled domain exception", args.ExceptionObject as Exception);
+
+        var args = e.Args ?? Array.Empty<string>();
+        DemoMode = HasFlag(args, "--demo");
+        AppLog.Info("Startup: " + string.Join(" ", args) + " | version " + AppInfo.Version);
+
+        var settings = ConnectionStore.Load();
+        ThemeService.Apply(settings.DarkMode);
+
+        var window = new MainWindow();
+        MainWindow = window;
+
+        if (DemoMode) window.ViewModel.LoadDemo();
+
+        if (HasFlag(args, "--dark"))
+        {
+            window.ViewModel.IsDark = true;
+            ThemeService.Apply(true);
+        }
+
+        var tabIndex = IndexOfFlag(args, "--tab");
+        if (tabIndex >= 0 && tabIndex + 1 < args.Length && int.TryParse(args[tabIndex + 1], out var tab))
+            window.ViewModel.ActiveTab = tab;
+
+        window.Show();
+
+        var shotIndex = IndexOfFlag(args, "--shot");
+        if (shotIndex >= 0 && shotIndex + 1 < args.Length)
+        {
+            var path = args[shotIndex + 1];
+            window.Dispatcher.BeginInvoke(new Action(() => CaptureAndExit(window, path)), DispatcherPriority.ApplicationIdle);
+        }
+        else if (HasFlag(args, "--smoke"))
+        {
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                AppLog.Info("Smoke: window opened, size " + window.ActualWidth + "x" + window.ActualHeight);
+                Shutdown(0);
+            }), DispatcherPriority.ApplicationIdle);
+        }
+    }
+
+    private static void CaptureAndExit(Window window, string path)
+    {
+        try
+        {
+            window.UpdateLayout();
+            var root = window.Content as FrameworkElement;
+            var width = (int)Math.Ceiling(window.ActualWidth == 0 ? window.Width : window.ActualWidth);
+            var height = (int)Math.Ceiling(window.ActualHeight == 0 ? window.Height : window.ActualHeight);
+            var bmp = new RenderTargetBitmap(Math.Max(width, 1), Math.Max(height, 1), 96, 96, PixelFormats.Pbgra32);
+            if (root != null)
+            {
+                root.UpdateLayout();
+                bmp.Render(root);
+            }
+            else
+            {
+                bmp.Render(window);
+            }
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bmp));
+            var dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            using (var fs = File.Create(path)) encoder.Save(fs);
+            AppLog.Info("Screenshot written: " + path + " (" + width + "x" + height + ")");
+            Current.Shutdown(0);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Screenshot failed", ex);
+            Current.Shutdown(2);
+        }
+    }
+
+    private static bool HasFlag(string[] args, string flag)
+    {
+        foreach (var a in args)
+            if (string.Equals(a, flag, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static int IndexOfFlag(string[] args, string flag)
+    {
+        for (int i = 0; i < args.Length; i++)
+            if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase)) return i;
+        return -1;
+    }
+
+    private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        AppLog.Error("Unhandled UI exception", e.Exception);
+        e.Handled = true;
+        try
+        {
+            var win = MainWindow as MainWindow;
+            win?.ShowInlineError(e.Exception.Message);
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+}
