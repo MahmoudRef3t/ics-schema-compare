@@ -54,7 +54,11 @@ public partial class MainWindow : Window
 
     public void ScrollScriptToSelection()
     {
-        if (ViewModel.SelectedRow != null) OnScrollToObject(ViewModel.SelectedRow.Key);
+        if (ViewModel.SelectedRow == null) return;
+        ScriptList.UpdateLayout();
+        OnScrollToObject(ViewModel.SelectedRow.Key);
+        ScriptList.UpdateLayout();
+        OnScrollToObject(ViewModel.SelectedRow.Key);
     }
 
     private void OnScrollToObject(string objectKey)

@@ -306,8 +306,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         get
         {
             if (_selectedRow == null) return "";
-            _objectChangedCounts.TryGetValue(_selectedRow.Key, out var n);
-            return n + " " + Strings.LinesChangedText;
+            int changed = 0;
+            foreach (var st in _plan.Statements)
+            {
+                if (st.IsSeparator || st.IsWarning) continue;
+                if (!string.Equals(st.ObjectKey, _selectedRow.Key, StringComparison.OrdinalIgnoreCase)) continue;
+                if (string.IsNullOrEmpty(st.OldText)) continue;
+                foreach (var d in LineDiffer.Diff(st.OldText, st.Text))
+                    if (d.Kind != DiffLineKind.Context) changed++;
+            }
+            return changed + " " + Strings.LinesChangedText;
         }
     }
 
@@ -487,7 +495,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
         UpdateTypeTitle();
         RefreshLegend();
         RebuildScript();
-        StatusText = ChangedCount == 0 ? Strings.NoDifferencesText : Strings.DoneText + " · " + DiffSummary;
+        StatusText = ChangedCount == 0
+            ? Strings.NoDifferencesText
+            : Strings.DoneText + " · " + ChangedCount.ToString("N0") + " " + Strings.DiffWordText + " " + TotalObjects.ToString("N0") + " object";
         SelectedRow = Rows.FirstOrDefault(r => !r.IsSame);
     }
 

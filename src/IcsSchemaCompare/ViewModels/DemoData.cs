@@ -84,8 +84,8 @@ END";
             for (int i = 0; i < 29; i++) snap.Objects.Add(Proc(ProcSchema(i), "SP_TGT_ONLY_" + i.ToString("000"), ProcBody("SP_TGT_ONLY_" + i, i, false)));
         }
 
-        int filler = 3240 - 130 - (source ? 77 : 29);
-        for (int i = 0; i < filler; i++)
+        const int procFiller = 3240 - 130 - 77;
+        for (int i = 0; i < procFiller; i++)
             snap.Objects.Add(Proc("dbo", "SP_FILLER_" + i.ToString("0000"), ProcBody("SP_FILLER_" + i, i, true)));
 
         for (int i = 0; i < 12; i++)
@@ -101,7 +101,7 @@ END";
         {
             for (int i = 0; i < 2; i++) snap.Objects.Add(Table("ACC_TGT_T" + i, false, i));
         }
-        int tableFiller = 575 - 12 - (source ? 4 : 2);
+        const int tableFiller = 575 - 12 - 4;
         for (int i = 0; i < tableFiller; i++) snap.Objects.Add(Table("ACC_FILL_" + i.ToString("000"), true, 0));
 
         for (int i = 0; i < 6; i++)
@@ -115,7 +115,7 @@ END";
         {
             snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_TGT_ONLY", "CREATE VIEW [dbo].[VW_TGT_ONLY] AS SELECT 1 AS X"));
         }
-        for (int i = 0; i < (source ? 83 - 6 - 2 : 83 - 6 - 1); i++)
+        for (int i = 0; i < 83 - 6 - 2; i++)
             snap.Objects.Add(Module(ObjectKind.View, "dbo", "VW_FILL_" + i.ToString("000"), "CREATE VIEW [dbo].[VW_FILL_" + i + "] AS SELECT 1 AS X"));
 
         snap.Objects.Add(Module(ObjectKind.Function, "dbo", "FN_ACC_BAL", "CREATE FUNCTION [dbo].[FN_ACC_BAL](@id int) RETURNS decimal(18,2) AS BEGIN RETURN (SELECT SUM(AMT) FROM GL_COST WHERE ACC_ID = @id)" + (source ? "" : " + 0") + " END"));
@@ -148,8 +148,20 @@ END";
 
     private static string ProcSchema(int i)
     {
-        var names = new[] { "dbo", "dbo", "dbo", "dbo", "sales", "inv", "hr", "clinic", "gl", "acc", "10", "101", "102", "20" };
-        return names[i % names.Length];
+        switch (i % 7)
+        {
+            case 0:
+            case 1:
+            case 2:
+            case 3:
+                return "dbo";
+            case 4:
+                return "sales";
+            case 5:
+                return "inv";
+            default:
+                return i % 2 == 0 ? "hr" : "gl";
+        }
     }
 
     private static DbObject Proc(string schema, string name, string body) => new()
