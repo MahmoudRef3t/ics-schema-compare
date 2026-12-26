@@ -47,6 +47,18 @@ public partial class App : Application
 
         if (DemoMode) window.ViewModel.LoadDemo();
 
+        if (HasFlag(args, "--shot"))
+        {
+            // render off-screen at the agreed size so the capture is never clamped to the runner's screen
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -20000;
+            window.Top = 0;
+            window.Width = 1366;
+            window.Height = 660;
+            window.ShowInTaskbar = false;
+            window.WindowState = WindowState.Normal;
+        }
+
         if (HasFlag(args, "--dark"))
         {
             window.ViewModel.IsDark = true;
@@ -86,12 +98,14 @@ public partial class App : Application
             window.Width = width;
             window.Height = height;
             window.UpdateLayout();
+            AppLog.Info("Capture: window " + window.ActualWidth + "x" + window.ActualHeight);
             (window as MainWindow)?.ScrollScriptToSelection();
             window.UpdateLayout();
             var root = window.Content as FrameworkElement;
             var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             if (root != null)
             {
+                AppLog.Info("Capture: root " + root.ActualWidth + "x" + root.ActualHeight);
                 root.Width = width;
                 root.Height = height;
                 root.Measure(new Size(width, height));
