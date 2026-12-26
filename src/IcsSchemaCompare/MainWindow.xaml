@@ -181,7 +181,7 @@
                                 <TextBlock Text="{Binding ChangedCount}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock Text="{Binding DiffSummary}" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
                             </StackPanel>
-                            <ProgressBar Value="{Binding ChangedPercent}" Maximum="100" Height="6" Margin="0,8,0,0" Background="Transparent" BorderThickness="0">
+                            <ProgressBar Value="{Binding ChangedPercent, Mode=OneWay}" Maximum="100" Height="6" Margin="0,8,0,0" Background="Transparent" BorderThickness="0">
                                 <ProgressBar.Template>
                                     <ControlTemplate TargetType="ProgressBar">
                                         <Border Background="{DynamicResource GreySoft}" CornerRadius="3" ClipToBounds="True">
