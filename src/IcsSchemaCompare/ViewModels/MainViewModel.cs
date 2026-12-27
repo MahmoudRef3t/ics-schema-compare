@@ -166,12 +166,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public string SourceTitle => HasSource ? SourceSettings.Database : Strings.NotConnectedText;
     public string SourceSubtitle => HasSource
-        ? SourceSettings.Server + " · " + (_source == null ? Strings.PickConnectionText : _source.Objects.Count.ToString("N0") + " object")
+        ? SourceSettings.Server + " · " + (_source != null ? Strings.N(_source.Objects.Count) + " " + Strings.ObjectsWordText(_source.Objects.Count)
+                                          : Busy ? Strings.ReadingText : Strings.PickConnectionText)
         : Strings.PickConnectionText;
     public string TargetTitle => HasTarget ? TargetSettings.Database : Strings.NotConnectedText;
     public string TargetSubtitle => HasTarget
-        ? TargetSettings.Server + " · " + (_target == null ? Strings.PickConnectionText : _target.Objects.Count.ToString("N0") + " object")
+        ? TargetSettings.Server + " · " + (_target != null ? Strings.N(_target.Objects.Count) + " " + Strings.ObjectsWordText(_target.Objects.Count)
+                                          : Busy ? Strings.ReadingText : Strings.PickConnectionText)
         : Strings.PickConnectionText;
+    public string FooterCountText => Strings.N(ChangedCount) + " / " + Strings.N(TotalObjects) + " " + Strings.ObjectsWordText(TotalObjects);
 
     public string EngineBadge => !string.IsNullOrEmpty(TargetBadge) ? TargetBadge : SourceBadge;
 
@@ -556,6 +559,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Raise(nameof(ScriptLineCountText));
             Raise(nameof(ScriptObjectCount));
             Raise(nameof(ScriptObjectCountText));
+            Raise(nameof(FooterCountText));
             Raise(nameof(CanRun));
             return;
         }

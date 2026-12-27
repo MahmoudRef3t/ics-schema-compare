@@ -148,7 +148,7 @@
                 </StackPanel>
             </Grid>
 
-            <ProgressBar Grid.Row="1" Height="2" VerticalAlignment="Bottom" IsIndeterminate="True" BorderThickness="0"
+            <ProgressBar Grid.Row="1" Height="3" VerticalAlignment="Bottom" IsIndeterminate="True" BorderThickness="0"
                          Background="Transparent" Foreground="{DynamicResource AccentBrush}"
                          Visibility="{Binding Busy, Converter={StaticResource BoolToVis}}"/>
 
@@ -579,12 +579,7 @@
                         <TextBlock Text="{Binding TargetReadyText}" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="0,0,14,0">
-                            <TextBlock Text="{Binding ChangedCount}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
-                            <TextBlock Text=" / " FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                            <TextBlock Text="{Binding TotalObjects}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
-                            <TextBlock Text=" object" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
-                        </StackPanel>
+                        <TextBlock Text="{Binding FooterCountText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <Button Content="{Binding Strings.UndoScriptText}" Command="{Binding ShowUndoCommand}" Style="{StaticResource GhostButton}" FontSize="11" Margin="0,0,8,0"/>
                         <Button Content="{Binding Strings.SaveText}" Command="{Binding SaveScriptCommand}" Style="{StaticResource OutlineButton}" FontSize="11" Padding="10,5" Margin="0,0,8,0"/>
                         <Button Content="{Binding Strings.ExecuteText}" Command="{Binding RunCommand}" Style="{StaticResource PrimaryButton}" FontSize="11.5" Padding="14,6" IsEnabled="{Binding CanRun}"/>
