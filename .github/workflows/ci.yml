@@ -130,6 +130,7 @@ jobs:
             @{ f = "01-connection-ar-light.png";            a = @("--lang", "ar") },
             @{ f = "02-connection-ar-dark.png";             a = @("--dark", "--lang", "ar") },
             @{ f = "03-connection-en-light.png";            a = @("--lang", "en") },
+            @{ f = "04-connection-dialog-ar-light.png";     a = @("--screen", "connection", "--lang", "ar") },
             @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running", "--lang", "ar") },
             @{ f = "06-compare-running-ar-dark.png";        a = @("--demo", "--state", "running", "--dark", "--lang", "ar") },
             @{ f = "07-result-sync-script-ar-light.png";    a = @("--demo", "--tab", "0", "--lang", "ar") },
