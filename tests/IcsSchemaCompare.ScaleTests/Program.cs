@@ -141,7 +141,8 @@ internal static class Program
         var undoPath = ScriptExecutor.WriteUndoScript(plan);
         var undoText = File.ReadAllText(undoPath);
         File.Copy(undoPath, Path.Combine(Environment.CurrentDirectory, "undo-script.sql"), true);
-        var undoLooksRight = undoText.Contains("DROP COLUMN [C9]") && !undoText.Contains("ADD [C9]");
+        // the variant adds C9 to the target, so the sync drops it and the undo has to put it back
+        var undoLooksRight = undoText.Contains("ADD [C9]") && scriptText.Contains("DROP COLUMN [C9]");
         var undoHead = string.Join(" / ", undoText.Split('\n').Where(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("--")).Take(2));
         var undoShapes = "DROP COLUMN=" + Regex.Matches(undoText, "DROP COLUMN").Count + " ADD=" + Regex.Matches(undoText, "ADD ").Count
                        + " CREATE=" + Regex.Matches(undoText, "(?m)^CREATE ").Count + " ALTER=" + Regex.Matches(undoText, "(?m)^ALTER ").Count;

@@ -333,7 +333,7 @@ public sealed class ScriptBuilder
         {
             var t = e.Target;
             list.Add(S("-- تحذير: " + t.FullName + " موجود في الهدف فقط وسيتم حذفه", "", 180, warning: true));
-            list.Add(S(DropModuleText(t), string.IsNullOrEmpty(t.ModuleDefinition) ? "" : UndoModuleText(t), 180));
+            list.Add(S(DropModuleText(t), string.IsNullOrEmpty(t.ModuleDefinition) ? "" : UndoModuleText(t, recreate: true), 180));
             return;
         }
 
@@ -351,13 +351,13 @@ public sealed class ScriptBuilder
     }
 
     /// <summary>Undo text for a module: put the target's own SET options back, then its body.</summary>
-    private static string UndoModuleText(DbObject o)
+    private static string UndoModuleText(DbObject o, bool recreate = false)
     {
         if (string.IsNullOrEmpty(o.ModuleDefinition)) return "";
         var parts = new List<string>();
         if (!o.UsesAnsiNulls) parts.Add("SET ANSI_NULLS OFF");
         if (!o.UsesQuotedIdentifier) parts.Add("SET QUOTED_IDENTIFIER OFF");
-        parts.Add(SqlText.ToAlterScript(o.ModuleDefinition));
+        parts.Add(recreate ? o.ModuleDefinition : SqlText.ToAlterScript(o.ModuleDefinition));
         if (!o.UsesAnsiNulls) parts.Add("SET ANSI_NULLS ON");
         if (!o.UsesQuotedIdentifier) parts.Add("SET QUOTED_IDENTIFIER ON");
         return string.Join("\nGO\n", parts);
