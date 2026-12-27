@@ -1,4 +1,4 @@
-<Window x:Class="IcsSchemaCompare.MainWindow"
+<Window x:Class="IcsSchemaCompare.MainWindow" FlowDirection="{Binding LayoutFlow}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
@@ -292,7 +292,7 @@
                         </Grid>
 
                         <Grid Grid.Row="1" Margin="12,0,12,8">
-                            <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30"/>
+                            <TextBox x:Name="SearchBox" FlowDirection="LeftToRight" Style="{StaticResource SearchBox}" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30"/>
                             <TextBlock Text="{Binding Strings.SearchHintText}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -404,7 +404,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <Border Grid.Row="1" Background="{DynamicResource CodeBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0">
-                                    <ListBox x:Name="ScriptList" ItemsSource="{Binding ScriptLines}" Background="Transparent" BorderThickness="0"
+                                    <ListBox x:Name="ScriptList" FlowDirection="LeftToRight" ItemsSource="{Binding ScriptLines}" Background="Transparent" BorderThickness="0"
                                              ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
                                         <ListBox.ItemContainerStyle>

@@ -32,6 +32,7 @@ public partial class ConnectionDialog : Window
             var saved = ConnectionStore.Load();
             _strings.SetArabic(saved.Arabic);
             DataContext = new { Strings = _strings };
+            FlowDirection = _strings.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             SetText(TitleText, _strings.IsArabic
                 ? (isSource ? "اتصال المصدر" : "اتصال الهدف")
                 : (isSource ? "Source connection" : "Target connection"));
@@ -40,6 +41,12 @@ public partial class ConnectionDialog : Window
             var rememberedSettings = remembered == null ? null : ConnectionStore.FromDto(remembered);
             var prefill = ConnectionPrefill.Choose(current, rememberedSettings);
             ApplyPrefill(prefill);
+            if (!string.IsNullOrWhiteSpace(prefill.Database) && string.IsNullOrWhiteSpace(prefill.Server))
+            {
+                SafeMessage(_strings.IsArabic
+                    ? "آخر اتصال محفوظ كان ناقص اسم السيرفر. اكتب اسم السيرفر ثم اضغط «اختر قاعدة البيانات»."
+                    : "The saved connection had no server name. Enter the server, then press Choose database.");
+            }
         }
         catch (Exception ex)
         {
@@ -257,4 +264,13 @@ public partial class ConnectionDialog : Window
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+
+    /// <summary>Used by the in-app self test: what the dialog actually shows right now.</summary>
+    public string SelfTestState() =>
+        (ServerBox?.Text ?? "") + "|" + (DatabaseBox?.Text ?? "") + "|" + (UserBox?.Text ?? "") + "|" +
+        (WindowsAuth?.IsChecked == true ? "win" : "sql") + "|" + (PasswordBox?.Password?.Length ?? 0) + "|" +
+        (MessageText?.Text ?? "");
+
+    /// <summary>Used by the in-app self test: press the choose-database button.</summary>
+    public void SelfTestChooseDatabase() => LoadDatabases_Click(this, new RoutedEventArgs());
 }

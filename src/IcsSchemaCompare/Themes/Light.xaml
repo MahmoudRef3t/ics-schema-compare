@@ -5,8 +5,8 @@
     <SolidColorBrush x:Key="CardBorder" Color="#E3E6EB"/>
     <SolidColorBrush x:Key="DividerBrush" Color="#EDEFF3"/>
     <SolidColorBrush x:Key="TextPrimary" Color="#1D2330"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#4B5462"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#6E7686"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#39414F"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#5C6473"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#2563EB"/>
     <SolidColorBrush x:Key="AccentHover" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#EAF1FF"/>

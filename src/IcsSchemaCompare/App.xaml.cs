@@ -248,6 +248,47 @@ public partial class App : Application
                     target.UpdateLayout();
                 });
             }
+            Check("saved record keeps every field", () =>
+            {
+                var full = new Core.ConnectionSettings
+                {
+                    Server = "SRV-SQL01\\ICS",
+                    Database = "ACCOUNT_KSA",
+                    IntegratedSecurity = false,
+                    UserName = "sa",
+                    Password = "P@ssw0rd",
+                    ConnectTimeoutSeconds = 25
+                };
+                var saved = ConnectionStore.Load();
+                saved.LastTarget = ConnectionStore.ToDto(full);
+                ConnectionStore.Save(saved);
+
+                var back = ConnectionStore.FromDto(ConnectionStore.Load().LastTarget!);
+                if (back.Server != full.Server) throw new Exception("server did not round trip: '" + back.Server + "'");
+                if (back.Database != full.Database) throw new Exception("database did not round trip: '" + back.Database + "'");
+                if (back.UserName != full.UserName) throw new Exception("user did not round trip: '" + back.UserName + "'");
+                if (back.Password != full.Password) throw new Exception("password did not round trip");
+                if (back.IntegratedSecurity) throw new Exception("auth type did not round trip");
+
+                var dialog = new Views.ConnectionDialog(null, false, 25);
+                dialog.UpdateLayout();
+                var state = dialog.SelfTestState();
+                AppLog.Info("SELFTEST dialog state: " + state);
+                if (!state.StartsWith("SRV-SQL01\\ICS|ACCOUNT_KSA|sa|sql|8|"))
+                    throw new Exception("the dialog did not restore every field: " + state);
+            });
+
+            Check("choose database with an empty server says so", () =>
+            {
+                if (File.Exists(path)) File.Delete(path);
+                var dialog = new Views.ConnectionDialog(null, true, 20);
+                dialog.UpdateLayout();
+                dialog.SelfTestChooseDatabase();
+                var state = dialog.SelfTestState();
+                AppLog.Info("SELFTEST empty server state: " + state);
+                if (!state.Contains("السيرفر")) throw new Exception("no message about the missing server: " + state);
+            });
+
             Check("dialog from a fresh install", () =>
             {
                 if (File.Exists(path)) File.Delete(path);

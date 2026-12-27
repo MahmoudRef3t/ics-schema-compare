@@ -174,6 +174,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         ? TargetSettings.Server + " · " + (_target != null ? Strings.N(_target.Objects.Count) + " " + Strings.ObjectsWordText(_target.Objects.Count)
                                           : Busy ? Strings.ReadingText : Strings.PickConnectionText)
         : Strings.PickConnectionText;
+    /// <summary>Arabic lays the whole window out right to left; English stays left to right.</summary>
+    public System.Windows.FlowDirection LayoutFlow =>
+        Strings.IsArabic ? System.Windows.FlowDirection.RightToLeft : System.Windows.FlowDirection.LeftToRight;
+
     public string FooterCountText => Strings.N(ChangedCount) + " / " + Strings.N(TotalObjects) + " " + Strings.ObjectsWordText(TotalObjects);
 
     public string EngineBadge => !string.IsNullOrEmpty(TargetBadge) ? TargetBadge : SourceBadge;
@@ -819,6 +823,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Strings.SetArabic(arabic);
         foreach (var row in Rows) row.RaiseLanguage();
         foreach (var node in TypeNodes) node.Raise(nameof(TypeNodeViewModel.CountText));
+        Raise(nameof(LayoutFlow));
         Legend[0].Label = Strings.DifferentText;
         Legend[1].Label = Strings.OnlyInSourceText;
         Legend[2].Label = Strings.OnlyInTargetText;

@@ -21,16 +21,16 @@
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="16,0,16,0">
-                <TextBlock Text="{Binding Strings.ServerText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
-                <TextBox x:Name="ServerBox" Style="{StaticResource SearchBox}" Height="32" TextChanged="Input_Changed"/>
+                <TextBlock Text="{Binding Strings.ServerText}" Style="{StaticResource FieldLabel}"/>
+                <TextBox x:Name="ServerBox" FlowDirection="LeftToRight" Style="{StaticResource SearchBox}" Height="32" TextChanged="Input_Changed"/>
 
-                <TextBlock Text="{Binding Strings.DatabaseText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4"/>
+                <TextBlock Text="{Binding Strings.DatabaseText}" Style="{StaticResource FieldLabel}" Margin="0,12,0,5"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="DatabaseBox" Grid.Column="0" Height="32" IsEditable="True" FontSize="12" Padding="8,4"/>
+                    <ComboBox x:Name="DatabaseBox" FlowDirection="LeftToRight" Grid.Column="0" Height="32" IsEditable="True" FontSize="12" Padding="8,4"/>
                     <Button x:Name="LoadDbButton" Grid.Column="1" Content="{Binding Strings.ChooseDbText}" Click="LoadDatabases_Click" Style="{StaticResource OutlineButton}" Margin="6,0,0,0" Height="32" Padding="10,0"/>
                 </Grid>
 
@@ -46,16 +46,16 @@
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding Strings.UserText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="UserBox" Style="{StaticResource SearchBox}" Height="32"/>
+                        <TextBlock Text="{Binding Strings.UserText}" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="UserBox" FlowDirection="LeftToRight" Style="{StaticResource SearchBox}" Height="32"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="{Binding Strings.PasswordText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4"/>
-                        <PasswordBox x:Name="PasswordBox" Height="32" Padding="8,4" FontSize="12"/>
+                        <TextBlock Text="{Binding Strings.PasswordText}" Style="{StaticResource FieldLabel}"/>
+                        <PasswordBox x:Name="PasswordBox" FlowDirection="LeftToRight" Height="32" Padding="8,4" FontSize="12"/>
                     </StackPanel>
                 </Grid>
 
-                <CheckBox x:Name="SaveCheck" Content="{Binding Strings.SaveConnText}" Margin="0,14,0,0" FontSize="11.5" IsChecked="True"/>
+                <CheckBox x:Name="SaveCheck" Content="{Binding Strings.SaveConnText}" Margin="0,14,0,0" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" IsChecked="True"/>
 
                 <TextBlock x:Name="MessageText" FontSize="11" Foreground="{DynamicResource RedBrush}" Margin="0,10,0,0" TextWrapping="Wrap" MinHeight="16"/>
             </StackPanel>

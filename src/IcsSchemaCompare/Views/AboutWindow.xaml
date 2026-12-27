@@ -38,7 +38,7 @@
                     <StackPanel>
                         <TextBlock x:Name="RuntimeText" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
                         <TextBlock x:Name="SqlText" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
-                        <TextBlock x:Name="PathsText" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="PathsText" FlowDirection="LeftToRight" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
             </StackPanel>

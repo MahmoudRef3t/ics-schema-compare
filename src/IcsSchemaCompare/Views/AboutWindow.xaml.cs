@@ -15,6 +15,7 @@ public partial class AboutWindow : Window
         var strings = new Strings();
         var settings = ConnectionStore.Load();
         strings.SetArabic(settings.Arabic);
+        FlowDirection = strings.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
         TitleText.Text = strings.IsArabic ? "عن البرنامج" : "About";
         OkButton.Content = strings.OkButtonText;
