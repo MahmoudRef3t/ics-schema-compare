@@ -75,16 +75,18 @@ def create_fk(i, ref=0):
 def proc_body(k, tag=None):
     s = SCHEMAS[k % len(SCHEMAS)]
     t = table_name(k % N_TABLES)
+    ts = table_schema(k % N_TABLES)
     lit = tag if tag else "P%04d" % k
     return ("CREATE PROCEDURE %s\nAS\nBEGIN\n    SET NOCOUNT ON\n"
             "    SELECT [C1], [C2], '%s' AS [TAG]\n      FROM %s\n     WHERE [C1] > 0\nEND"
-            % (tr(s, "SP_%04d" % k), lit, tr(s, t)))
+            % (tr(s, "SP_%04d" % k), lit, tr(ts, t)))
 
 def view_body(k):
     s = SCHEMAS[k % len(SCHEMAS)]
     t = table_name(k % N_TABLES)
+    ts = table_schema(k % N_TABLES)
     return ("CREATE VIEW %s\nAS\nSELECT [C1], [C2], [C3]\n  FROM %s"
-            % (tr(s, "VW_%03d" % k), tr(s, t)))
+            % (tr(s, "VW_%03d" % k), tr(ts, t)))
 
 def func_body(k):
     s = SCHEMAS[k % len(SCHEMAS)]
