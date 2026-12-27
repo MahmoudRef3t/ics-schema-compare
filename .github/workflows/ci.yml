@@ -140,16 +140,25 @@ jobs:
             @{ f = "18-about-ar-light.png";                 a = @("--demo", "--screen", "about") },
             @{ f = "19-about-en-light.png";                 a = @("--demo", "--screen", "about", "--lang", "en") }
           )
+          $problems = @()
           foreach ($s in $shots) {
             $path = "screenshots\$($s.f)"
             $argv = @("--shot", $path) + $s.a
             & ".\publish\IcsSchemaCompare.exe" @argv
-            if (-not (Test-Path $path)) { throw "missing screenshot $($s.f)" }
+            $code = $LASTEXITCODE
+            Write-Host ("shot {0} exit={1}" -f $s.f, $code)
+            if ($code -ne 0) { $problems += "$($s.f) exit=$code"; continue }
+            if (-not (Test-Path $path)) { $problems += "$($s.f) missing"; continue }
             $img = [System.Drawing.Image]::FromFile((Resolve-Path $path))
-            if ($img.Width -ne 1366 -or $img.Height -ne 660) { throw "$($s.f) is $($img.Width)x$($img.Height)" }
+            if ($img.Width -ne 1366 -or $img.Height -ne 660) { $problems += "$($s.f) is $($img.Width)x$($img.Height)" }
             $img.Dispose()
           }
           Get-ChildItem screenshots | Select-Object Name, Length
+          if ($problems.Count -gt 0) {
+            Write-Host "---- app log ----"
+            Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+            throw ("screenshot problems: " + ($problems -join "; "))
+          }
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

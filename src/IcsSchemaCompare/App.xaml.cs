@@ -118,6 +118,7 @@ public partial class App : Application
             const int height = 660;
             window.UpdateLayout();
 
+            AppLog.Info("Capture: start, window content " + (window.Content?.GetType().Name ?? "null"));
             var root = window.Content as FrameworkElement;
             var background = Application.Current.TryFindResource("WindowBg") as Brush ?? Brushes.White;
             var canvas = new Grid { Width = width, Height = height, Background = background };
@@ -158,12 +159,14 @@ public partial class App : Application
                 }
             }
 
+            AppLog.Info("Capture: detached, children " + canvas.Children.Count);
             canvas.Measure(new Size(width, height));
             canvas.Arrange(new Rect(0, 0, width, height));
             canvas.UpdateLayout();
             (window as MainWindow)?.ScrollScriptToSelection();
             canvas.UpdateLayout();
 
+            AppLog.Info("Capture: laid out, rendering");
             var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
             bmp.Render(canvas);
 
@@ -184,7 +187,7 @@ public partial class App : Application
 
     private static void StartWatchdog()
     {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
         timer.Tick += (_, _) =>
         {
             AppLog.Error("Watchdog: the app did not finish its headless run within 30s, exiting");

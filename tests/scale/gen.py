@@ -94,7 +94,7 @@ def func_body(k):
 def trigger_body(k, tbl):
     s, n = table_schema(tbl), table_name(tbl)
     return ("CREATE TRIGGER %s ON %s AFTER INSERT\nAS\nBEGIN\n    SET NOCOUNT ON\n    IF UPDATE([C1]) RETURN\nEND"
-            % (tr(SCHEMAS[k % len(SCHEMAS)], "TR_%03d" % k), tr(s, n)))
+            % (tr(s, "TR_%03d" % k), tr(s, n)))
 
 def synonym_body(k):
     s = SCHEMAS[k % len(SCHEMAS)]
@@ -283,8 +283,8 @@ def manifest():
     for k in (0, 1):
         add("Function", SCHEMAS[k % len(SCHEMAS)], "FN_%02d" % k)
     for k in range(3):
-        add("Trigger", SCHEMAS[k % len(SCHEMAS)], "TR_%03d" % k)
-    add("Trigger", SCHEMAS[900 % len(SCHEMAS)], "TR_900", "OnlyInTarget")
+        add("Trigger", table_schema(480 + k), "TR_%03d" % k)
+    add("Trigger", table_schema(490), "TR_900", "OnlyInTarget")
     add("Synonym", SCHEMAS[0], "SY_0")
     add("Synonym", SCHEMAS[1], "SY_1", "OnlyInSource")
     add("Synonym", SCHEMAS[2], "SY_900", "OnlyInTarget")
