@@ -116,8 +116,9 @@ internal static class Program
             var wantStatus = Enum.Parse<DiffStatus>(e.Status);
             if (entry.Status != wantStatus) missing.Add(e.Kind + " " + e.Name + " status " + entry.Status + " != " + wantStatus);
         }
+        string KindLabel(string k) => k == "StoredProcedure" ? "Stored Procedure" : k;
         var unexpected = diff.Entries.Where(x => x.Status != DiffStatus.Same).Select(x => x.KindText + " " + x.FullName)
-            .Where(n => !expected.Any(e => string.Equals(e.Kind + " " + e.Name, n, StringComparison.OrdinalIgnoreCase))).ToList();
+            .Where(n => !expected.Any(e => string.Equals(KindLabel(e.Kind) + " " + e.Name, n, StringComparison.OrdinalIgnoreCase))).ToList();
         if (missing.Count > 0) countProblems.Add("missing/wrong: " + string.Join(" | ", missing.Take(6)));
         if (unexpected.Count > 0) countProblems.Add("unexpected diffs: " + string.Join(" | ", unexpected.Take(6)));
 
@@ -141,9 +142,10 @@ internal static class Program
         var undoText = File.ReadAllText(undoPath);
         File.Copy(undoPath, Path.Combine(Environment.CurrentDirectory, "undo-script.sql"), true);
         var undoLooksRight = undoText.Contains("DROP COLUMN [C9]") && !undoText.Contains("ADD [C9]");
+        var undoHead = string.Join(" / ", undoText.Split('\n').Where(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("--")).Take(2));
         Record("4a. undo script written to disk before the run and it really reverts",
             File.Exists(undoPath) && undoText.Length > 1000 && undoLooksRight,
-            $"{undoPath} ({undoText.Length} chars) · drops the added column back out: {undoLooksRight}");
+            $"{undoPath} ({undoText.Length} chars) · drops the added column back out: {undoLooksRight} · first statements: {undoHead}");
 
         // ---------------- 6. compatibility + edge cases (script side) ----------------
         var forbidden = new (string Pattern, string Label)[]

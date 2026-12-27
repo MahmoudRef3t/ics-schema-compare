@@ -123,6 +123,8 @@ def build(mode, db):
     add("CREATE DATABASE %s" % q(db))
     add("ALTER DATABASE %s SET COMPATIBILITY_LEVEL = 100" % q(db))
     add("USE %s" % q(db))
+    add("SET QUOTED_IDENTIFIER ON")
+    add("SET ANSI_NULLS ON")
 
     for s in SCHEMAS:
         add("CREATE SCHEMA %s" % q(s))
@@ -189,11 +191,8 @@ def variant():
     add("ALTER TABLE %s DROP CONSTRAINT %s" % (tr(table_schema(11), table_name(11)), q("DF_%s_C3" % table_name(11))))
     add("ALTER TABLE %s ADD CONSTRAINT %s DEFAULT ((1)) FOR [C3]"
         % (tr(table_schema(11), table_name(11)), q("DF_%s_C3" % table_name(11))))
-    # identity seed difference -> table has to be recreated
-    add("DROP TABLE %s" % tr(table_schema(12), table_name(12)))
-    add(create_table(12, ident_seed=2))
-    add(create_index(12))
-    add(create_check(12))
+    # a plain added column on the last of the column-change tables
+    add("ALTER TABLE %s ADD [C10] int NULL" % tr(table_schema(12), table_name(12)))
     # only in source
     add("DROP TABLE %s" % tr(table_schema(574), table_name(574)))
     # only in target
@@ -254,8 +253,8 @@ def variant():
 def manifest():
     exp = []
     def add(kind, schema, name, status="Different"):
-        exp.append({"kind": kind, "name": schema + "." + name, "status": status})
-    add("Schema", "102", "", "OnlyInTarget")
+        exp.append({"kind": kind, "name": name if kind == "Schema" else schema + "." + name, "status": status})
+    add("Schema", "102", "102", "OnlyInTarget")
     for i in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         add("Table", table_schema(i), table_name(i))
     add("Table", table_schema(574), table_name(574), "OnlyInSource")
