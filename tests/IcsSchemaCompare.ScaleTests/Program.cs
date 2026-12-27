@@ -253,9 +253,15 @@ internal static class Program
         async Task<(bool Ok, string Detail)> ExpectFailure(string name, Func<Task> work, string mustContain)
         {
             var sw = Stopwatch.StartNew();
+            using var guard = new CancellationTokenSource(TimeSpan.FromSeconds(45));
             try
             {
-                await work();
+                // never let a hung client hang the whole job: the deadline is part of the check
+                var running = Task.Run(work);
+                var finished = await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(45), guard.Token));
+                if (finished != running)
+                    return (false, name + ": still waiting after 45 s - the client did not give up on its own");
+                await running;
                 sw.Stop();
                 return (false, name + ": no error was raised at all (" + sw.ElapsedMilliseconds + " ms)");
             }
