@@ -316,20 +316,22 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 foreach (var d in LineDiffer.Diff(st.OldText, st.Text))
                     if (d.Kind != DiffLineKind.Context) changed++;
             }
-            return changed + " " + Strings.LinesChangedText;
+            return Strings.N(changed) + " " + Strings.LinesChangedWordText(changed);
         }
     }
 
     public int ChangedCount => _result?.ChangedCount ?? 0;
     public int TotalObjects => _result?.Entries.Count ?? 0;
-    public string DiffSummary => (Strings.IsArabic ? "من " : "of ") + TotalObjects.ToString("N0") + " object";
+    public string DiffSummary => Strings.IsArabic
+            ? "من " + Strings.N(TotalObjects) + " " + Strings.ObjectsWordText(TotalObjects)
+            : "of " + Strings.N(TotalObjects) + " " + Strings.ObjectsWordText(TotalObjects);
     public double ChangedPercent => TotalObjects == 0 ? 0 : Math.Round(ChangedCount * 100.0 / TotalObjects, 0);
     public string ProgressText => ChangedPercent.ToString("0") + "%";
 
     public int ScriptLineCount => _plan.Statements.Count(s => !s.IsSeparator && !s.IsWarning);
-    public string ScriptLineCountText => ScriptLineCount.ToString("N0") + " " + Strings.LinesWordText;
+    public string ScriptLineCountText => Strings.N(ScriptLineCount) + " " + Strings.LinesWordText;
     public int ScriptObjectCount => _plan.ObjectCount;
-    public string ScriptObjectCountText => ScriptObjectCount.ToString("N0") + " object";
+    public string ScriptObjectCountText => Strings.N(ScriptObjectCount) + " " + Strings.ObjectsWordText(ScriptObjectCount);
 
     public bool HasResult => _result != null;
     public bool CanRun => _plan.Statements.Any(s => !s.IsSeparator && !s.IsWarning) && HasTarget;
@@ -411,8 +413,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Compare failed", ex);
-            StatusText = Strings.ErrorText + ": " + ex.Message;
-            MessageHandler?.Invoke(Strings.ErrorText, ex.Message);
+            StatusText = Strings.ErrorText + ": " + SqlErrorText.Describe(ex, Strings.IsArabic).Split('\n')[0];
+            MessageHandler?.Invoke(Strings.ErrorText, SqlErrorText.Describe(ex, Strings.IsArabic));
         }
         finally
         {
@@ -453,8 +455,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Refresh failed", ex);
-            StatusText = Strings.ErrorText + ": " + ex.Message;
-            MessageHandler?.Invoke(Strings.ErrorText, ex.Message);
+            StatusText = Strings.ErrorText + ": " + SqlErrorText.Describe(ex, Strings.IsArabic).Split('\n')[0];
+            MessageHandler?.Invoke(Strings.ErrorText, SqlErrorText.Describe(ex, Strings.IsArabic));
         }
         finally
         {
@@ -689,7 +691,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Copy failed", ex);
-            StatusText = ex.Message;
+            StatusText = SqlErrorText.Describe(ex, Strings.IsArabic).Split('\n')[0];
         }
     }
 
@@ -717,7 +719,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Saving script failed", ex);
-            MessageHandler?.Invoke(Strings.ErrorText, ex.Message);
+            MessageHandler?.Invoke(Strings.ErrorText, SqlErrorText.Describe(ex, Strings.IsArabic));
         }
     }
 
@@ -737,7 +739,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Writing undo script failed", ex);
-            MessageHandler?.Invoke(Strings.ErrorText, ex.Message);
+            MessageHandler?.Invoke(Strings.ErrorText, SqlErrorText.Describe(ex, Strings.IsArabic));
             return;
         }
 
@@ -780,8 +782,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         catch (Exception ex)
         {
             AppLog.Error("Execution failed", ex);
-            StatusText = Strings.ErrorText + ": " + ex.Message;
-            MessageHandler?.Invoke(Strings.ErrorText, ex.Message);
+            StatusText = Strings.ErrorText + ": " + SqlErrorText.Describe(ex, Strings.IsArabic).Split('\n')[0];
+            MessageHandler?.Invoke(Strings.ErrorText, SqlErrorText.Describe(ex, Strings.IsArabic));
         }
         finally
         {
@@ -865,6 +867,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     // ---------- demo data for screenshots / smoke ----------
+
+    /// <summary>Connections filled in, comparison under way, nothing on screen yet.</summary>
+    public void LoadDemoInProgress()
+    {
+        SourceSettings = new ConnectionSettings { Server = "SRV-SQL01\\ICS", Database = "ACCOUNT" };
+        TargetSettings = new ConnectionSettings { Server = "SRV-SQL02\\ICS", Database = "ACCOUNT_CITYLAND" };
+        Busy = true;
+        StatusText = Strings.ReadingText;
+        ActiveTab = 0;
+    }
 
     public void LoadDemo()
     {

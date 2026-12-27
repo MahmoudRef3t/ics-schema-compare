@@ -59,3 +59,12 @@ IcsSchemaCompare.exe --demo --shot screenshots\main.png
   databases, compares them, applies the generated script and re-compares, expecting zero differences.
 - `windows`: publishes the framework-dependent single exe, starts it once (`--smoke`), renders three
   screenshots of the real window, uploads them as artifacts and refreshes the `trial` release.
+
+## If something goes wrong
+
+Nothing is shown as a .NET exception. Every failure becomes one short message in the app, in Arabic or English, and the full detail goes to a log file you can send:
+
+- `%LOCALAPPDATA%\IcsSchemaCompare\logs\app-YYYYMMDD.log`
+- The About window shows the exact folder.
+
+The log records each step (startup, connect, read schema, compare, script generation, execution, undo), every failure with the exception type, message and stack, and the path of the undo script written before each run. Connection failures keep the server's own words at the end of the message so the real reason is never lost.

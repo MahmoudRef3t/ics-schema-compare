@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     private async void OnConnectionRequested(bool isSource)
     {
         var current = isSource ? ViewModel.SourceSettings : ViewModel.TargetSettings;
-        var dialog = new ConnectionDialog(current) { Owner = this };
+        var dialog = new ConnectionDialog(current, isSource, ConnectionStore.Load().ConnectTimeoutSeconds) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Result == null) return;
 
         ViewModel.SetConnection(isSource, dialog.Result, null);
@@ -119,7 +119,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Error("Reading schema after connect failed", ex);
-            OnMessage(ViewModel.Strings.ErrorText, ex.Message);
+            OnMessage(ViewModel.Strings.ErrorText, SqlErrorText.Describe(ex, ViewModel.Strings.IsArabic));
         }
     }
 

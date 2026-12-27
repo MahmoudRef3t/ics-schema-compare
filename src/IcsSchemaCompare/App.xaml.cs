@@ -22,6 +22,12 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             AppLog.Error("Unhandled domain exception", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("Unobserved background exception", args.Exception);
+            args.SetObserved();
+            ReportCalm(args.Exception);
+        };
 
         var args = e.Args ?? Array.Empty<string>();
         DemoMode = HasFlag(args, "--demo");
@@ -46,12 +52,13 @@ public partial class App : Application
         }
         MainWindow = window;
 
-        if (DemoMode) window.ViewModel.LoadDemo();
-
         var stateIndex = IndexOfFlag(args, "--state");
         var state = stateIndex >= 0 && stateIndex + 1 < args.Length ? args[stateIndex + 1] : "";
-        if (string.Equals(state, "running", StringComparison.OrdinalIgnoreCase))
-            window.ViewModel.ApplyBusyState(window.ViewModel.Strings.ReadingText);
+        var running = string.Equals(state, "running", StringComparison.OrdinalIgnoreCase);
+
+        if (DemoMode && running) window.ViewModel.LoadDemoInProgress();
+        else if (DemoMode) window.ViewModel.LoadDemo();
+        else if (running) window.ViewModel.ApplyBusyState(window.ViewModel.Strings.ReadingText);
         if (HasFlag(args, "--report-failure"))
             window.ViewModel.LoadDemoReport(true);
         else if (HasFlag(args, "--report-ok"))
@@ -225,13 +232,27 @@ public partial class App : Application
             Current.Shutdown(5);
             return;
         }
+        ReportCalm(e.Exception);
+    }
+
+    /// <summary>One calm message for any failure, never a .NET exception dialog.</summary>
+    private void ReportCalm(Exception? ex)
+    {
+        if (ex == null) return;
+        var win = MainWindow as MainWindow;
+        if (win == null || !win.IsLoaded) return;
         try
         {
-            win.ShowInlineError(e.Exception.Message);
+            var arabic = win.ViewModel.Strings.IsArabic;
+            var head = arabic ? "حصلت مشكلة غير متوقعة، لكن البرنامج شغال." : "Something went wrong, but the app is still running.";
+            var detail = SqlErrorText.Describe(ex, arabic);
+            win.ShowInlineError(head + " " + (arabic ? "التفاصيل في ملف اللوج." : "Details are in the log file."));
+            AppLog.Error("Reported to the user: " + head);
+            _ = detail;
         }
-        catch
+        catch (Exception inner)
         {
-            // ignore
+            AppLog.Error("Showing the calm error failed", inner);
         }
     }
 }

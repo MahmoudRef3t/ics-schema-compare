@@ -249,6 +249,47 @@ internal static class Program
         Evidence["counts"] = diff.Entries.Where(e => e.Status != DiffStatus.Same).GroupBy(e => e.KindText).ToDictionary(g => g.Key, g => g.Count());
         Evidence["changed"] = diff.ChangedCount;
 
+        // ---------------- 8. every failure path ends in a calm, described message ----------------
+        async Task<(bool Ok, string Detail)> ExpectFailure(string name, Func<Task> work, string mustContain)
+        {
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                await work();
+                sw.Stop();
+                return (false, name + ": no error was raised at all (" + sw.ElapsedMilliseconds + " ms)");
+            }
+            catch (Exception ex)
+            {
+                sw.Stop();
+                var described = SqlErrorText.Describe(ex, true);
+                var head = described.Split('\n')[0];
+                var keepsReason = described.Contains("\n") && described.Split('\n').Length > 1;
+                var rightReason = head.Contains(mustContain);
+                var quick = sw.ElapsedMilliseconds < 30000;
+                var ok = keepsReason && rightReason && quick && head.Length > 10;
+                return (ok, name + ": " + head + " · " + sw.ElapsedMilliseconds + " ms · keeps the server's own words: " + keepsReason);
+            }
+        }
+
+        var badPassword = Cs("ICSTEST_SRC"); badPassword.Password = "definitely-wrong";
+        var missingDb = Cs("NO_SUCH_DATABASE_ICS");
+        var closedPort = Cs("ICSTEST_SRC"); closedPort.Server = "127.0.0.1,1";
+        var blackHole = Cs("ICSTEST_SRC"); blackHole.Server = "10.255.255.1,1433"; blackHole.ConnectTimeoutSeconds = 3;
+
+        var r1 = await ExpectFailure("wrong password", () => reader.TestAsync(badPassword, ct), "كلمة المرور");
+        var r2 = await ExpectFailure("missing database", () => reader.TestAsync(missingDb, ct), "قاعدة البيانات");
+        var r3 = await ExpectFailure("server not reachable", () => reader.ListDatabasesAsync(closedPort, ct), "تعذر الوصول");
+        var r4 = await ExpectFailure("server never answers (3 s connect timeout)", () => reader.TestAsync(blackHole, ct), "");
+        var r5 = await ExpectFailure("executing a script against a server that is gone",
+            () => executor.ExecuteAsync(closedPort, new List<ScriptStatement> { new() { Text = "SELECT 1" } }, null, ct), "تعذر الوصول");
+
+        Record("8a. wrong password", r1.Ok, r1.Detail);
+        Record("8b. missing database", r2.Ok, r2.Detail);
+        Record("8c. server not reachable", r3.Ok, r3.Detail);
+        Record("8d. server that never answers", r4.Ok, r4.Detail);
+        Record("8e. execution against a dead server", r5.Ok, r5.Detail);
+
         // ---------------- report ----------------
         var failed = Results.Count(r => !r.Ok);
         Report.AppendLine();

@@ -31,7 +31,11 @@ public sealed class Strings : INotifyPropertyChanged
     public string NotConnectedText => T("لم يتم اختيار اتصال", "Not connected");
     public string ResultTitleText => T("نتيجة المقارنة", "Comparison result");
     public string DiffWordText => T("اختلاف من", "differences of");
-    public string ObjectWordText => "object";
+    public string ObjectWordText => T("عنصر", "object");
+    public string ObjectsWordText(int count) => IsArabic ? "عنصر" : (count == 1 ? "object" : "objects");
+    public string LinesChangedWordText(int count) => IsArabic ? (count == 1 ? "سطر متغير" : "أسطر متغيرة") : (count == 1 ? "line changed" : "lines changed");
+    /// <summary>Isolates a number so it keeps its own direction inside an Arabic sentence.</summary>
+    public static string N(int value) => "\u2066" + value.ToString("N0") + "\u2069";
     public string StatusTitleText => T("الحالة", "Status");
     public string DifferentText => T("مختلف", "Different");
     public string OnlyInSourceText => T("في المصدر فقط", "Source only");

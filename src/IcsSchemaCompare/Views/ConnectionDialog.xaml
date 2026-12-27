@@ -16,7 +16,7 @@
             </Grid.RowDefinitions>
 
             <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="Header_MouseDown">
-                <TextBlock Text="{Binding Strings.ConnectionTitleText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                <TextBlock x:Name="TitleText" Text="{Binding Strings.ConnectionTitleText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="16,0,0,0"/>
                 <Button Content="✕" Style="{StaticResource CloseButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" Click="Cancel_Click"/>
             </Grid>
 
@@ -31,7 +31,7 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <ComboBox x:Name="DatabaseBox" Grid.Column="0" Height="32" IsEditable="True" FontSize="12" Padding="8,4"/>
-                    <Button Grid.Column="1" Content="{Binding Strings.ChooseDbText}" Click="LoadDatabases_Click" Style="{StaticResource OutlineButton}" Margin="6,0,0,0" Height="32" Padding="10,0"/>
+                    <Button x:Name="LoadDbButton" Grid.Column="1" Content="{Binding Strings.ChooseDbText}" Click="LoadDatabases_Click" Style="{StaticResource OutlineButton}" Margin="6,0,0,0" Height="32" Padding="10,0"/>
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
@@ -64,7 +64,7 @@
                 <Button x:Name="TestButton" Content="{Binding Strings.TestText}" Click="Test_Click" Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="{Binding Strings.CancelButtonText}" Click="Cancel_Click" Style="{StaticResource OutlineButton}" Margin="0,0,8,0" MinWidth="80"/>
-                    <Button Content="{Binding Strings.OkButtonText}" Click="Ok_Click" Style="{StaticResource PrimaryButton}" MinWidth="90"/>
+                    <Button x:Name="OkButton" Content="{Binding Strings.OkButtonText}" Click="Ok_Click" Style="{StaticResource PrimaryButton}" MinWidth="90"/>
                 </StackPanel>
             </Grid>
         </Grid>

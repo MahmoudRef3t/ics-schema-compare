@@ -21,6 +21,7 @@
             </Grid>
 
             <StackPanel Grid.Row="1" Margin="20,0,20,0">
+                <TextBlock x:Name="LogText" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,10,0,0"/>
                 <StackPanel Orientation="Horizontal">
                     <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource AccentBrush}">
                         <TextBlock Text="◆" Foreground="White" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>

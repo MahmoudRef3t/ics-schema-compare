@@ -25,6 +25,9 @@ public partial class AboutWindow : Window
         RuntimeText.Text = ".NET " + Environment.Version + "  ·  " + (Environment.Is64BitProcess ? "x64" : "x86");
         SqlText.Text = "SQL Server 2008+  ·  compatibility level 100+";
         PathsText.Text = AppPaths.Root;
+        LogText.Text = (strings.IsArabic
+            ? "ملف اللوج: " + AppPaths.LogDirectory + " — بيسجل كل خطوة، أي خطأ بالتفاصيل الكاملة، ومسار سكربت الـ undo. ابعت الملف ده لو حصلت مشكلة."
+            : "Log file: " + AppPaths.LogDirectory + " - records every step, every failure with full detail, and the undo script path. Send that file if something goes wrong.");
     }
 
     private void Header_MouseDown(object sender, MouseButtonEventArgs e)
