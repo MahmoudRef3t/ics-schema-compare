@@ -85,7 +85,8 @@ jobs:
                 echo "$out" | grep -i -B2 -A4 "msg \|error\|incorrect\|invalid" | head -60
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
-              echo "::error::sqlcmd failed loading $f"
+              msg=$(echo "$out" | grep -i "msg \|error\|invalid\|incorrect" | head -3 | tr '\n' ' ')
+              echo "::error::sqlcmd failed loading $f :: $msg"
               exit 1
             fi
           done
@@ -157,8 +158,8 @@ jobs:
           foreach ($s in $shots) {
             $path = "screenshots\$($s.f)"
             $argv = @("--shot", $path) + $s.a
-            & ".\publish\IcsSchemaCompare.exe" @argv
-            $code = $LASTEXITCODE
+            $proc = Start-Process -FilePath ".\publish\IcsSchemaCompare.exe" -ArgumentList $argv -PassThru -Wait
+            $code = $proc.ExitCode
             Write-Host ("shot {0} exit={1}" -f $s.f, $code)
             if ($code -ne 0) { $problems += "$($s.f) exit=$code"; continue }
             if (-not (Test-Path $path)) { $problems += "$($s.f) missing"; continue }
