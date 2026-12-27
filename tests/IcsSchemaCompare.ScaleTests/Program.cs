@@ -40,15 +40,7 @@ internal static class Program
 
     private static async Task<int> Main()
     {
-        var manifestPath = Env("ICS_MANIFEST", "manifest.json");
-        using var manifestDoc = JsonDocument.Parse(File.ReadAllText(manifestPath));
-        var manifest = manifestDoc.RootElement;
-        var expected = manifest.GetProperty("expected").EnumerateArray()
-            .Select(e => (Kind: e.GetProperty("kind").GetString()!, Name: e.GetProperty("name").GetString()!,
-                          Status: e.GetProperty("status").GetString()!)).ToList();
-        var expectedCounts = manifest.GetProperty("counts").EnumerateObject()
-            .ToDictionary(p => p.Name, p => p.Value.GetInt32(), StringComparer.OrdinalIgnoreCase);
-        var expectedTotal = manifest.GetProperty("total").GetInt32();
+
 
         var section = Env("ICS_SCALE_SECTION", "all").ToLowerInvariant();
         var reader = new SchemaReader();
@@ -67,6 +59,16 @@ internal static class Program
             Console.WriteLine(Report.ToString());
             return failedProbes == 0 ? 0 : 1;
         }
+
+        var manifestPath = Env("ICS_MANIFEST", "manifest.json");
+        using var manifestDoc = JsonDocument.Parse(File.ReadAllText(manifestPath));
+        var manifest = manifestDoc.RootElement;
+        var expected = manifest.GetProperty("expected").EnumerateArray()
+            .Select(e => (Kind: e.GetProperty("kind").GetString()!, Name: e.GetProperty("name").GetString()!,
+                          Status: e.GetProperty("status").GetString()!)).ToList();
+        var expectedCounts = manifest.GetProperty("counts").EnumerateObject()
+            .ToDictionary(p => p.Name, p => p.Value.GetInt32(), StringComparer.OrdinalIgnoreCase);
+        var expectedTotal = manifest.GetProperty("total").GetInt32();
 
         // ---------------- read both sides ----------------
         var swSrc = Stopwatch.StartNew();
