@@ -125,7 +125,10 @@ public partial class App : Application
 
             if (root != null)
             {
+                // detaching drops the DataContext the window was supplying, so hand it over explicitly
                 window.Content = null;
+                canvas.DataContext = window.DataContext;
+                root.DataContext = window.DataContext;
                 canvas.Children.Add(root);
             }
 
