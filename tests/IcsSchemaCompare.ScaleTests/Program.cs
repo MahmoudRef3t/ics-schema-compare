@@ -143,9 +143,11 @@ internal static class Program
         File.Copy(undoPath, Path.Combine(Environment.CurrentDirectory, "undo-script.sql"), true);
         var undoLooksRight = undoText.Contains("DROP COLUMN [C9]") && !undoText.Contains("ADD [C9]");
         var undoHead = string.Join(" / ", undoText.Split('\n').Where(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("--")).Take(2));
+        var undoShapes = "DROP COLUMN=" + Regex.Matches(undoText, "DROP COLUMN").Count + " ADD=" + Regex.Matches(undoText, "ADD ").Count
+                       + " CREATE=" + Regex.Matches(undoText, "(?m)^CREATE ").Count + " ALTER=" + Regex.Matches(undoText, "(?m)^ALTER ").Count;
         Record("4a. undo script written to disk before the run and it really reverts",
             File.Exists(undoPath) && undoText.Length > 1000 && undoLooksRight,
-            $"{undoPath} ({undoText.Length} chars) · drops the added column back out: {undoLooksRight} · first statements: {undoHead}");
+            $"{undoPath} ({undoText.Length} chars) · drops the added column back out: {undoLooksRight} · first statements: {undoHead} · {undoShapes}");
 
         // ---------------- 6. compatibility + edge cases (script side) ----------------
         var forbidden = new (string Pattern, string Label)[]
@@ -211,7 +213,8 @@ internal static class Program
         Record("4b. undo script restores the exact previous state",
             undoFailed.Count == 0 && backToStart.ChangedCount == 0 && backToSource.ChangedCount == expectedTotal,
             $"{undoResults.Count} statements, {undoFailed.Count} failed · target vs pre-sync self: {backToStart.ChangedCount} differences · vs source: {backToSource.ChangedCount} (expected {expectedTotal})"
-            + (undoFailed.Count > 0 ? ": " + string.Join(" | ", undoFailed.Take(4).Select(r => r.ObjectLabel + " -> " + r.Error)) : ""));
+            + (undoFailed.Count > 0 ? ": " + string.Join(" | ", undoFailed.Take(4).Select(r => r.ObjectLabel + " -> " + r.Error)) : "")
+            + (backToStart.ChangedCount > 0 ? " · still different: " + string.Join(" | ", backToStart.Entries.Where(e => e.Status != DiffStatus.Same).Take(4).Select(e => e.KindText + " " + e.FullName + " " + string.Join(";", e.Details))) : ""));
 
         // ---------------- 5. a failure mid-run does not stop the rest ----------------
         var failList = new List<ScriptStatement>(forward);

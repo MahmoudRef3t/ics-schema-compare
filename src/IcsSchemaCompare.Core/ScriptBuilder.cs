@@ -333,7 +333,7 @@ public sealed class ScriptBuilder
         {
             var t = e.Target;
             list.Add(S("-- تحذير: " + t.FullName + " موجود في الهدف فقط وسيتم حذفه", "", 180, warning: true));
-            list.Add(S(DropModuleText(t), string.IsNullOrEmpty(t.ModuleDefinition) ? "" : t.ModuleDefinition, 180));
+            list.Add(S(DropModuleText(t), string.IsNullOrEmpty(t.ModuleDefinition) ? "" : UndoModuleText(t), 180));
             return;
         }
 
@@ -346,8 +346,21 @@ public sealed class ScriptBuilder
             return;
         }
         AddSetStatements(src, list);
-        list.Add(S(SqlText.ToAlterScript(src.ModuleDefinition), SqlText.ToAlterScript(tgt.ModuleDefinition), 90, oldText: tgt.ModuleDefinition));
+        list.Add(S(SqlText.ToAlterScript(src.ModuleDefinition), UndoModuleText(tgt), 90, oldText: tgt.ModuleDefinition));
         AddResetStatements(src, list);
+    }
+
+    /// <summary>Undo text for a module: put the target's own SET options back, then its body.</summary>
+    private static string UndoModuleText(DbObject o)
+    {
+        if (string.IsNullOrEmpty(o.ModuleDefinition)) return "";
+        var sb = new StringBuilder();
+        if (!o.UsesAnsiNulls) sb.AppendLine("SET ANSI_NULLS OFF");
+        if (!o.UsesQuotedIdentifier) sb.AppendLine("SET QUOTED_IDENTIFIER OFF");
+        sb.AppendLine(SqlText.ToAlterScript(o.ModuleDefinition));
+        if (!o.UsesAnsiNulls) sb.AppendLine("SET ANSI_NULLS ON");
+        if (!o.UsesQuotedIdentifier) sb.AppendLine("SET QUOTED_IDENTIFIER ON");
+        return sb.ToString().TrimEnd();
     }
 
     private void AddSetStatements(DbObject o, List<ScriptStatement> list)
