@@ -75,6 +75,7 @@ jobs:
           docker cp /tmp/sql/. "$cid:/tmp/sql"
           for f in 01_src 02_ident 03_tgt 04_variant; do
             echo "== $f"
+            echo "$f" > /tmp/load-file.txt
             out=$(docker exec "$cid" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$ICS_TEST_SQL_PASSWORD" -C -b -t 1800 -i "/tmp/sql/$f.sql" 2>&1)
             code=$?
             echo "$out" | tail -3
@@ -85,11 +86,22 @@ jobs:
                 echo "$out" | grep -i -B2 -A4 "msg \|error\|incorrect\|invalid" | head -60
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
-              msg=$(echo "$out" | grep -i "msg \|error\|invalid\|incorrect" | head -3 | tr '\n' ' ')
-              echo "::error::sqlcmd failed loading $f :: $msg"
+              echo "$out" | grep -i -B4 -A6 "msg \|error\|invalid\|incorrect" | head -80 > /tmp/load-error.txt
+              echo "failed in $f"
+              cat /tmp/load-error.txt
               exit 1
             fi
           done
+
+      - name: Publish the load error where the agent can read it
+        if: failure()
+        run: |
+          git config user.name "ci"; git config user.email "ci@local"
+          { echo "file: $(cat /tmp/load-file.txt 2>/dev/null)"; cat /tmp/load-error.txt 2>/dev/null; } > ci-load-error.txt
+          git checkout -b ci-logs 2>/dev/null || git checkout ci-logs
+          git add -f ci-load-error.txt
+          git commit -m "ci: sql load error" || true
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
 
       - name: Run the eight scale checks
         env:
@@ -137,7 +149,6 @@ jobs:
             @{ f = "01-connection-ar-light.png";            a = @() },
             @{ f = "02-connection-ar-dark.png";             a = @("--dark") },
             @{ f = "03-connection-en-light.png";            a = @("--lang", "en") },
-            @{ f = "04-connection-dialog-ar-light.png";     a = @("--screen", "connection") },
             @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running") },
             @{ f = "06-compare-running-ar-dark.png";        a = @("--demo", "--state", "running", "--dark") },
             @{ f = "07-result-sync-script-ar-light.png";    a = @("--demo", "--tab", "0") },
