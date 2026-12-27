@@ -40,7 +40,9 @@ public static class ConnectionStore
             AppPaths.EnsureAll();
             if (!File.Exists(FilePath)) return new AppSettingsDto();
             var json = File.ReadAllText(FilePath);
-            return JsonSerializer.Deserialize<AppSettingsDto>(json) ?? new AppSettingsDto();
+            var settings = JsonSerializer.Deserialize<AppSettingsDto>(json) ?? new AppSettingsDto();
+            if (settings.ConnectTimeoutSeconds <= 0) settings.ConnectTimeoutSeconds = 20;
+            return settings;
         }
         catch (Exception ex)
         {

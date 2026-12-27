@@ -356,7 +356,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding StatusText}" FontSize="10" HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding ReportHeaderText}" FontSize="10" HorizontalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>

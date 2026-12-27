@@ -212,8 +212,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string StatusText
     {
         get => _statusText;
-        private set { _statusText = value; Raise(nameof(StatusText)); }
+        private set { _statusText = value; Raise(nameof(StatusText)); Raise(nameof(ReportHeaderText)); }
     }
+
+    /// <summary>The report tab says so honestly before anything has run.</summary>
+    public string ReportHeaderText => ReportRows.Count == 0
+        ? (Strings.IsArabic ? "لم يتم التنفيذ بعد" : "Not run yet")
+        : StatusText;
 
     public string LastCompareText
     {
@@ -840,6 +845,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void LoadDemoReport(bool withFailure)
     {
         ReportRows.Clear();
+        Raise(nameof(ReportHeaderText));
         var rows = new (string obj, bool ok, string msg)[]
         {
             ("Schema 102", true, "CREATE SCHEMA [102]"),
