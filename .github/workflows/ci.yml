@@ -146,23 +146,23 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           New-Item -ItemType Directory -Force -Path screenshots | Out-Null
           $shots = @(
-            @{ f = "01-connection-ar-light.png";            a = @() },
-            @{ f = "02-connection-ar-dark.png";             a = @("--dark") },
+            @{ f = "01-connection-ar-light.png";            a = @(, "--lang", "ar") },
+            @{ f = "02-connection-ar-dark.png";             a = @("--dark", "--lang", "ar") },
             @{ f = "03-connection-en-light.png";            a = @("--lang", "en") },
-            @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running") },
-            @{ f = "06-compare-running-ar-dark.png";        a = @("--demo", "--state", "running", "--dark") },
-            @{ f = "07-result-sync-script-ar-light.png";    a = @("--demo", "--tab", "0") },
-            @{ f = "08-result-sync-script-ar-dark.png";     a = @("--demo", "--tab", "0", "--dark") },
+            @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running", "--lang", "ar") },
+            @{ f = "06-compare-running-ar-dark.png";        a = @("--demo", "--state", "running", "--dark", "--lang", "ar") },
+            @{ f = "07-result-sync-script-ar-light.png";    a = @("--demo", "--tab", "0", "--lang", "ar") },
+            @{ f = "08-result-sync-script-ar-dark.png";     a = @("--demo", "--tab", "0", "--dark", "--lang", "ar") },
             @{ f = "09-result-sync-script-en-light.png";    a = @("--demo", "--tab", "0", "--lang", "en") },
             @{ f = "10-result-sync-script-en-dark.png";     a = @("--demo", "--tab", "0", "--lang", "en", "--dark") },
-            @{ f = "11-undo-script-ar-light.png";           a = @("--demo", "--tab", "1") },
+            @{ f = "11-undo-script-ar-light.png";           a = @("--demo", "--tab", "1", "--lang", "ar") },
             @{ f = "12-undo-script-en-light.png";           a = @("--demo", "--tab", "1", "--lang", "en") },
-            @{ f = "13-report-before-run-ar-light.png";     a = @("--demo", "--tab", "2") },
-            @{ f = "14-report-after-run-ar-light.png";      a = @("--demo", "--report-failure") },
+            @{ f = "13-report-before-run-ar-light.png";     a = @("--demo", "--tab", "2", "--lang", "ar") },
+            @{ f = "14-report-after-run-ar-light.png";      a = @("--demo", "--report-failure", "--lang", "ar") },
             @{ f = "15-report-after-run-en-light.png";      a = @("--demo", "--report-failure", "--lang", "en") },
-            @{ f = "16-options-ar-light.png";               a = @("--demo", "--screen", "options") },
-            @{ f = "17-options-ar-dark.png";                a = @("--demo", "--screen", "options", "--dark") },
-            @{ f = "18-about-ar-light.png";                 a = @("--demo", "--screen", "about") },
+            @{ f = "16-options-ar-light.png";               a = @("--demo", "--screen", "options", "--lang", "ar") },
+            @{ f = "17-options-ar-dark.png";                a = @("--demo", "--screen", "options", "--dark", "--lang", "ar") },
+            @{ f = "18-about-ar-light.png";                 a = @("--demo", "--screen", "about", "--lang", "ar") },
             @{ f = "19-about-en-light.png";                 a = @("--demo", "--screen", "about", "--lang", "en") }
           )
           $problems = @()
