@@ -68,15 +68,28 @@ jobs:
         run: python3 tests/scale/gen.py --out /tmp/sql
       - name: Load it into SQL Server (compat level 100)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           cid=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format '{{.ID}}' | head -1)
           echo "container: $cid"
           docker exec "$cid" mkdir -p /tmp/sql
           docker cp /tmp/sql/. "$cid:/tmp/sql"
           for f in 01_src 02_ident 03_tgt 04_variant; do
             echo "== $f"
-            docker exec "$cid" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$ICS_TEST_SQL_PASSWORD" -C -b -t 1800 -i "/tmp/sql/$f.sql" 2>&1 | tail -3
+            out=$(docker exec "$cid" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$ICS_TEST_SQL_PASSWORD" -C -b -t 1800 -i "/tmp/sql/$f.sql" 2>&1)
+            code=$?
+            echo "$out" | tail -3
+            if [ $code -ne 0 ]; then
+              {
+                echo "### SQL load failed in $f (exit $code)"
+                echo '```'
+                echo "$out" | grep -i -B2 -A4 "msg \|error\|incorrect\|invalid" | head -60
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::sqlcmd failed loading $f"
+              exit 1
+            fi
           done
+
       - name: Run the eight scale checks
         env:
           ICS_SQL_SERVER: "127.0.0.1,1433"
@@ -155,8 +168,10 @@ jobs:
           }
           Get-ChildItem screenshots | Select-Object Name, Length
           if ($problems.Count -gt 0) {
+            $logText = (Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }) -join "`n"
             Write-Host "---- app log ----"
-            Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }
+            Write-Host $logText
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("### screenshot problems`n" + ($problems -join "`n") + "`n``````n" + $logText + "`n``````")
             throw ("screenshot problems: " + ($problems -join "; "))
           }
 
