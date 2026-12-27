@@ -66,48 +66,14 @@ jobs:
           dotnet-version: 8.0.x
       - name: Generate the large schema (575 tables, 3,240 procedures, 83 views, 85 triggers, 27 schemas)
         run: python3 tests/scale/gen.py --out /tmp/sql
-      - name: Load it into SQL Server (compat level 100)
-        run: |
-          set -uo pipefail
-          cid=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format '{{.ID}}' | head -1)
-          echo "container: $cid"
-          docker exec "$cid" mkdir -p /tmp/sql
-          docker cp /tmp/sql/. "$cid:/tmp/sql"
-          for f in 01_src 02_ident 03_tgt 04_variant; do
-            echo "== $f"
-            echo "$f" > /tmp/load-file.txt
-            out=$(docker exec "$cid" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$ICS_TEST_SQL_PASSWORD" -C -b -t 1800 -i "/tmp/sql/$f.sql" 2>&1)
-            code=$?
-            echo "$out" | tail -3
-            if [ $code -ne 0 ]; then
-              {
-                echo "### SQL load failed in $f (exit $code)"
-                echo '```'
-                echo "$out" | grep -i -B2 -A4 "msg \|error\|incorrect\|invalid" | head -60
-                echo '```'
-              } >> "$GITHUB_STEP_SUMMARY"
-              echo "$out" | grep -i -B4 -A6 "msg \|error\|invalid\|incorrect" | head -80 > /tmp/load-error.txt
-              cat /tmp/load-error.txt
-              {
-                echo "### SQL load failed in $f (exit $code)"
-                echo '```'
-                cat /tmp/load-error.txt
-                echo '```'
-              } >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-          done
-
-      - name: Publish the load error where the agent can read it
-        if: failure()
-        run: |
-          git config user.name "ci"; git config user.email "ci@local"
-          { echo "file: $(cat /tmp/load-file.txt 2>/dev/null)"; cat /tmp/load-error.txt 2>/dev/null; } > ci-load-error.txt
-          git checkout -b ci-logs 2>/dev/null || git checkout ci-logs
-          git add -f ci-load-error.txt
-          git commit -m "ci: sql load error" || true
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
-
+      - name: Load 01_src
+        run: bash tests/scale/load.sh 01_src
+      - name: Load 02_ident
+        run: bash tests/scale/load.sh 02_ident
+      - name: Load 03_tgt
+        run: bash tests/scale/load.sh 03_tgt
+      - name: Apply 04_variant to the target
+        run: bash tests/scale/load.sh 04_variant
       - name: Run the eight scale checks
         env:
           ICS_SQL_SERVER: "127.0.0.1,1433"
