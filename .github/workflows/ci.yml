@@ -179,6 +179,8 @@ jobs:
             $img.Dispose()
           }
           Get-ChildItem screenshots | Select-Object Name, Length
+          $logAll = (Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }) -join "`n"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("### app log`n``````n" + $logAll + "`n``````")
           if ($problems.Count -gt 0) {
             $logText = (Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }) -join "`n"
             Write-Host "---- app log ----"
