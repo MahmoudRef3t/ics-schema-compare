@@ -146,7 +146,7 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           New-Item -ItemType Directory -Force -Path screenshots | Out-Null
           $shots = @(
-            @{ f = "01-connection-ar-light.png";            a = @(, "--lang", "ar") },
+            @{ f = "01-connection-ar-light.png";            a = @("--lang", "ar") },
             @{ f = "02-connection-ar-dark.png";             a = @("--dark", "--lang", "ar") },
             @{ f = "03-connection-en-light.png";            a = @("--lang", "en") },
             @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running", "--lang", "ar") },
