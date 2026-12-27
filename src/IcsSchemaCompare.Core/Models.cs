@@ -267,14 +267,20 @@ public sealed class ScriptPlan
             var s = Statements[i];
             if (s.IsSeparator || s.IsWarning) continue;
             if (string.IsNullOrWhiteSpace(s.UndoText)) continue;
-            list.Add(new ScriptStatement
+            // one undo entry can need several batches: SET options have to run before a module body
+            foreach (var part in s.UndoText.Split(new[] { "\nGO\n" }, StringSplitOptions.RemoveEmptyEntries))
             {
-                Text = s.UndoText,
-                ObjectKey = s.ObjectKey,
-                ObjectLabel = s.ObjectLabel,
-                ObjectKindLabel = s.ObjectKindLabel,
-                Order = s.Order
-            });
+                var text = part.Trim();
+                if (text.Length == 0) continue;
+                list.Add(new ScriptStatement
+                {
+                    Text = text,
+                    ObjectKey = s.ObjectKey,
+                    ObjectLabel = s.ObjectLabel,
+                    ObjectKindLabel = s.ObjectKindLabel,
+                    Order = s.Order
+                });
+            }
         }
         return list;
     }

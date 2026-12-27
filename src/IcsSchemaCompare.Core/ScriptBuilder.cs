@@ -354,13 +354,13 @@ public sealed class ScriptBuilder
     private static string UndoModuleText(DbObject o)
     {
         if (string.IsNullOrEmpty(o.ModuleDefinition)) return "";
-        var sb = new StringBuilder();
-        if (!o.UsesAnsiNulls) sb.AppendLine("SET ANSI_NULLS OFF");
-        if (!o.UsesQuotedIdentifier) sb.AppendLine("SET QUOTED_IDENTIFIER OFF");
-        sb.AppendLine(SqlText.ToAlterScript(o.ModuleDefinition));
-        if (!o.UsesAnsiNulls) sb.AppendLine("SET ANSI_NULLS ON");
-        if (!o.UsesQuotedIdentifier) sb.AppendLine("SET QUOTED_IDENTIFIER ON");
-        return sb.ToString().TrimEnd();
+        var parts = new List<string>();
+        if (!o.UsesAnsiNulls) parts.Add("SET ANSI_NULLS OFF");
+        if (!o.UsesQuotedIdentifier) parts.Add("SET QUOTED_IDENTIFIER OFF");
+        parts.Add(SqlText.ToAlterScript(o.ModuleDefinition));
+        if (!o.UsesAnsiNulls) parts.Add("SET ANSI_NULLS ON");
+        if (!o.UsesQuotedIdentifier) parts.Add("SET QUOTED_IDENTIFIER ON");
+        return string.Join("\nGO\n", parts);
     }
 
     private void AddSetStatements(DbObject o, List<ScriptStatement> list)
