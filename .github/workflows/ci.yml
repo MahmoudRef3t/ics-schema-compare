@@ -104,17 +104,33 @@ jobs:
           dotnet publish src/IcsSchemaCompare/IcsSchemaCompare.csproj -c Release -r win-x64
           --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:DebugType=None -o publish
+      - name: Publish self-contained single exe (no runtime needed)
+        run: >
+          dotnet publish src/IcsSchemaCompare/IcsSchemaCompare.csproj -c Release -r win-x64
+          --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=None -o publish-standalone
+      - name: Report both sizes
+        shell: pwsh
+        run: |
+          $a = Get-Item ".\publish\IcsSchemaCompare.exe"
+          $b = Get-Item ".\publish-standalone\IcsSchemaCompare.exe"
+          $line = "framework-dependent: {0:N1} MB · standalone: {1:N1} MB" -f ($a.Length/1MB), ($b.Length/1MB)
+          Write-Host $line
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("### build sizes`n" + $line)
+
       - name: Smoke run
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ".\publish\IcsSchemaCompare.exe" -ArgumentList "--smoke" -PassThru -Wait
-          Write-Host "exit code: $($p.ExitCode)"
+          foreach ($exe in @(".\publish\IcsSchemaCompare.exe", ".\publish-standalone\IcsSchemaCompare.exe")) {
+            $p = Start-Process -FilePath $exe -ArgumentList "--smoke" -PassThru -Wait
+            Write-Host "$exe exit code: $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { throw "smoke run failed for $exe" }
+          }
           Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" | ForEach-Object { Get-Content $_.FullName }
-          if ($p.ExitCode -ne 0) { throw "smoke run failed" }
       - name: Connection dialog self test (every shape of saved record)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath ".\publish\IcsSchemaCompare.exe" -ArgumentList "--selftest-dialog" -PassThru -Wait
+          $p = Start-Process -FilePath ".\publish-standalone\IcsSchemaCompare.exe" -ArgumentList "--selftest-dialog" -PassThru -Wait
           $log = (Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" | ForEach-Object { Get-Content $_.FullName }) -join "`n"
           $selftest = ($log -split "`n" | Where-Object { $_ -match "SELFTEST|Dialog self test" }) -join "`n"
           Write-Host $selftest
@@ -183,10 +199,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $files = @("publish/IcsSchemaCompare.exe") + (Get-ChildItem screenshots/*.png | ForEach-Object { $_.FullName })
+          Copy-Item "publish-standalone/IcsSchemaCompare.exe" "IcsSchemaCompare-standalone.exe" -Force
+          $files = @("publish/IcsSchemaCompare.exe", "IcsSchemaCompare-standalone.exe") + (Get-ChildItem screenshots/*.png | ForEach-Object { $_.FullName })
           gh release view trial *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create trial $files --title "ICS Schema Compare - trial build" --notes "Framework-dependent single exe (needs the .NET 8 Desktop Runtime). Screenshots are rendered from the real WPF window during this CI run."
+            gh release create trial $files --title "ICS Schema Compare - trial build" --notes "Two builds of the same source: IcsSchemaCompare-standalone.exe runs on a clean Windows machine with no .NET installed (about 60-70 MB) - use this one; IcsSchemaCompare.exe is the small framework-dependent build and needs the .NET 8 Desktop Runtime. Screenshots are rendered from the real WPF window during this CI run."
           } else {
             gh release upload trial $files --clobber
           }
