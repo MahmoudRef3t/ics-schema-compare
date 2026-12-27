@@ -90,7 +90,31 @@ public static class SqlErrorText
                 en = "The connection dropped. Try again.";
                 break;
             default:
-                if (ex is TimeoutException || ex is OperationCanceledException)
+                // the provider does not always give a usable number; read the words instead
+                var probe = raw.ToLowerInvariant();
+                if (probe.Contains("network-related") || probe.Contains("could not open a connection")
+                    || probe.Contains("server was not found") || probe.Contains("no such host")
+                    || probe.Contains("connection refused") || probe.Contains("actively refused"))
+                {
+                    ar = "تعذر الوصول للسيرفر. تأكد من اسم السيرفر أو الـ instance، ومن الشبكة والمنفذ 1433.";
+                    en = "Could not reach the server. Check the server or instance name, the network and port 1433.";
+                }
+                else if (probe.Contains("login failed") || probe.Contains("18456"))
+                {
+                    ar = "اسم المستخدم أو كلمة المرور غير صحيحة، أو السيرفر لا يسمح بهذا النوع من الدخول.";
+                    en = "Wrong user name or password, or the server does not allow this sign-in type.";
+                }
+                else if (probe.Contains("cannot open database"))
+                {
+                    ar = "السيرفر رفض فتح قاعدة البيانات: إما غير موجودة أو ليس لك صلاحية عليها.";
+                    en = "The server refused to open the database: missing, or you have no permission on it.";
+                }
+                else if (probe.Contains("timeout") || probe.Contains("timed out"))
+                {
+                    ar = "انتهت مدة الانتظار قبل رد السيرفر.";
+                    en = "Timed out waiting for the server.";
+                }
+                else if (ex is TimeoutException || ex is OperationCanceledException)
                 {
                     ar = "انتهت مدة الانتظار قبل رد السيرفر.";
                     en = "Timed out waiting for the server.";
