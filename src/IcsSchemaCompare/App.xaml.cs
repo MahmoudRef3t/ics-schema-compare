@@ -36,7 +36,14 @@ public partial class App : Application
         var settings = ConnectionStore.Load();
         ThemeService.Apply(settings.DarkMode);
 
-        if (HasFlag(args, "--smoke") || HasFlag(args, "--shot"))
+        if (HasFlag(args, "--selftest-dialog"))
+        {
+            var failures = RunDialogSelfTest();
+            Current.Shutdown(failures == 0 ? 0 : 1);
+            return;
+        }
+
+        if (HasFlag(args, "--smoke") || HasFlag(args, "--shot") || HasFlag(args, "--selftest-dialog"))
             StartWatchdog();
 
         MainWindow window;
@@ -193,6 +200,76 @@ public partial class App : Application
             AppLog.Error("Screenshot failed", ex);
             Current.Shutdown(2);
         }
+    }
+
+    /// <summary>
+    /// Opens the connection dialog against every shape of saved record we can meet,
+    /// including a Windows-auth one and a legacy half-empty one, and reports any failure.
+    /// </summary>
+    private static int RunDialogSelfTest()
+    {
+        var path = Path.Combine(AppPaths.SettingsDirectory, "settings.json");
+        var backup = File.Exists(path) ? File.ReadAllText(path) : null;
+        var failures = 0;
+
+        void Check(string name, Action action)
+        {
+            try
+            {
+                action();
+                AppLog.Info("SELFTEST PASS: " + name);
+            }
+            catch (Exception ex)
+            {
+                failures++;
+                AppLog.Error("SELFTEST FAIL: " + name, ex);
+            }
+        }
+
+        var shapes = new (string Name, string Json)[]
+        {
+            ("remembered windows auth", "{\"Arabic\":true,\"LastSource\":{\"Server\":\"SRV-SQL01\\\\ICS\",\"Database\":\"ACCOUNT\",\"Integrated\":true,\"User\":\"\",\"EncryptedPassword\":\"\"}}"),
+            ("remembered sql auth", "{\"Arabic\":false,\"LastSource\":{\"Server\":\"10.0.0.9,1433\",\"Database\":\"ACCOUNT\",\"Integrated\":false,\"User\":\"sa\",\"EncryptedPassword\":\"\"}}"),
+            ("legacy record with missing fields", "{\"LastSource\":{\"Server\":null,\"Database\":null,\"Integrated\":false,\"User\":null,\"EncryptedPassword\":null}}"),
+            ("empty settings file", "{}")
+        };
+
+        try
+        {
+            foreach (var shape in shapes)
+            {
+                Directory.CreateDirectory(AppPaths.SettingsDirectory);
+                File.WriteAllText(path, shape.Json);
+                Check(shape.Name, () =>
+                {
+                    var dialog = new Views.ConnectionDialog(null, true, 20);
+                    dialog.UpdateLayout();
+                    var target = new Views.ConnectionDialog(new Core.ConnectionSettings { Server = "NOW", Database = "D1" }, false, 20);
+                    target.UpdateLayout();
+                });
+            }
+            Check("dialog from a fresh install", () =>
+            {
+                if (File.Exists(path)) File.Delete(path);
+                var dialog = new Views.ConnectionDialog(null, false, 20);
+                dialog.UpdateLayout();
+            });
+        }
+        finally
+        {
+            try
+            {
+                if (backup != null) File.WriteAllText(path, backup);
+                else if (File.Exists(path)) File.Delete(path);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("Restoring settings after the self test failed", ex);
+            }
+        }
+
+        AppLog.Info("Dialog self test finished, failures: " + failures);
+        return failures;
     }
 
     private static void StartWatchdog()

@@ -18,6 +18,23 @@ public sealed class ConnectionSettings
 
     public string Caption => IsEmpty ? "" : Server + " · " + Database;
 
+    /// <summary>Fills in safe values so a saved or older record can never blow up the dialog.</summary>
+    public ConnectionSettings Normalize()
+    {
+        var copy = Clone();
+        copy.Server = (copy.Server ?? "").Trim();
+        copy.Database = (copy.Database ?? "").Trim();
+        copy.UserName = (copy.UserName ?? "").Trim();
+        copy.Password = copy.Password ?? "";
+        if (copy.IntegratedSecurity)
+        {
+            copy.UserName = "";
+            copy.Password = "";
+        }
+        if (copy.ConnectTimeoutSeconds <= 0) copy.ConnectTimeoutSeconds = 20;
+        return copy;
+    }
+
     public ConnectionSettings Clone() => new()
     {
         Server = Server,
@@ -50,5 +67,19 @@ public sealed class ConnectionSettings
             b.Password = Password;
         }
         return b.ConnectionString;
+    }
+}
+
+/// <summary>
+/// Chooses which connection a dialog should start from and makes any record safe to use,
+/// including an older or half-written one.
+/// </summary>
+public static class ConnectionPrefill
+{
+    public static ConnectionSettings Choose(ConnectionSettings? current, ConnectionSettings? remembered)
+    {
+        if (current != null && !current.IsEmpty) return current.Normalize();
+        if (remembered != null && !remembered.IsEmpty) return remembered.Normalize();
+        return new ConnectionSettings();
     }
 }

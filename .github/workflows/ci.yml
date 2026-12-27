@@ -111,6 +111,16 @@ jobs:
           Write-Host "exit code: $($p.ExitCode)"
           Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" | ForEach-Object { Get-Content $_.FullName }
           if ($p.ExitCode -ne 0) { throw "smoke run failed" }
+      - name: Connection dialog self test (every shape of saved record)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\publish\IcsSchemaCompare.exe" -ArgumentList "--selftest-dialog" -PassThru -Wait
+          $log = (Get-ChildItem "$env:LOCALAPPDATA\IcsSchemaCompare\logs" | ForEach-Object { Get-Content $_.FullName }) -join "`n"
+          $selftest = ($log -split "`n" | Where-Object { $_ -match "SELFTEST|Dialog self test" }) -join "`n"
+          Write-Host $selftest
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("### connection dialog self test`n``````n" + $selftest + "`n``````")
+          if ($p.ExitCode -ne 0) { throw "dialog self test failed" }
+
       - name: Render screenshots of the real window
         shell: pwsh
         run: |
