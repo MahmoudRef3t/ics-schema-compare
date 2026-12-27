@@ -56,6 +56,7 @@ public sealed class ScriptBuilder
             return e.Kind switch
             {
                 ObjectKind.Trigger => 180,
+                ObjectKind.Synonym => 184,
                 ObjectKind.StoredProcedure => 181,
                 ObjectKind.Function => 182,
                 ObjectKind.View => 183,
@@ -72,6 +73,7 @@ public sealed class ScriptBuilder
             ObjectKind.Function => 70,
             ObjectKind.StoredProcedure => 80,
             ObjectKind.Trigger => 90,
+            ObjectKind.Synonym => 65,
             _ => 99
         };
     }
@@ -80,6 +82,13 @@ public sealed class ScriptBuilder
     {
         if (e.Kind == ObjectKind.Schema)
             return e.Status == DiffStatus.OnlyInSource ? "CREATE SCHEMA" : "DROP SCHEMA";
+        if (e.Kind == ObjectKind.Synonym)
+            return e.Status switch
+            {
+                DiffStatus.OnlyInSource => "CREATE SYNONYM",
+                DiffStatus.OnlyInTarget => "DROP SYNONYM",
+                _ => "ALTER SYNONYM"
+            };
         if (e.Kind == ObjectKind.Table)
             return e.Status switch
             {
@@ -114,12 +123,38 @@ public sealed class ScriptBuilder
             case ObjectKind.Table:
                 BuildTable(e, list);
                 break;
+            case ObjectKind.Synonym:
+                BuildSynonym(e, list);
+                break;
             default:
                 BuildModule(e, list);
                 break;
         }
         return list;
     }
+
+    private void BuildSynonym(DiffEntry e, List<ScriptStatement> list)
+    {
+        if (e.Status == DiffStatus.OnlyInSource && e.Source != null)
+        {
+            list.Add(S(CreateSynonymText(e.Source), DropSynonymText(e.Source), 65));
+            return;
+        }
+        if (e.Status == DiffStatus.OnlyInTarget && e.Target != null)
+        {
+            list.Add(S("-- تحذير: الـ synonym " + e.FullName + " موجود في الهدف فقط وسيتم حذفه", "", 184, warning: true));
+            list.Add(S(DropSynonymText(e.Target), CreateSynonymText(e.Target), 184));
+            return;
+        }
+        if (e.Source == null || e.Target == null) return;
+        // a synonym cannot be altered: drop and recreate
+        list.Add(S(DropSynonymText(e.Target), CreateSynonymText(e.Target), 65));
+        list.Add(S(CreateSynonymText(e.Source), DropSynonymText(e.Source), 65));
+    }
+
+    public static string CreateSynonymText(DbObject o) => "CREATE SYNONYM " + TRef(o) + " FOR " + o.ModuleDefinition;
+
+    public static string DropSynonymText(DbObject o) => "DROP SYNONYM " + TRef(o);
 
     private void BuildSchema(DiffEntry e, List<ScriptStatement> list)
     {

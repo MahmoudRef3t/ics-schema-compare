@@ -92,11 +92,13 @@ public sealed class ScriptExecutor
     {
         AppPaths.EnsureAll();
         var path = Path.Combine(AppPaths.UndoDirectory, "undo-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".sql");
+        var undoPlan = new ScriptPlan { Statements = plan.UndoStatements() };
         var text = "-- ICS Schema Compare - Undo Script" + Environment.NewLine +
                    "-- Generated: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + Environment.NewLine +
                    "-- Run this on the TARGET database to revert the sync." + Environment.NewLine +
+                   "-- Every change below is the reverse of the sync, in reverse order." + Environment.NewLine +
                    Environment.NewLine +
-                   plan.BuildText(true);
+                   undoPlan.BuildText(true);
         File.WriteAllText(path, text);
         AppLog.Info("Undo script written: " + path);
         return path;

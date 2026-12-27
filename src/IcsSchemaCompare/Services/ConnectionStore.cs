@@ -26,6 +26,7 @@ public sealed class AppSettingsDto
     public bool DarkMode { get; set; }
     public bool Arabic { get; set; } = true;
     public bool ShowIdentical { get; set; }
+    public int ConnectTimeoutSeconds { get; set; } = 20;
 }
 
 public static class ConnectionStore

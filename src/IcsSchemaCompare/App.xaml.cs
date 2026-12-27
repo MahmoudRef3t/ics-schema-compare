@@ -48,6 +48,15 @@ public partial class App : Application
 
         if (DemoMode) window.ViewModel.LoadDemo();
 
+        var stateIndex = IndexOfFlag(args, "--state");
+        var state = stateIndex >= 0 && stateIndex + 1 < args.Length ? args[stateIndex + 1] : "";
+        if (string.Equals(state, "running", StringComparison.OrdinalIgnoreCase))
+            window.ViewModel.ApplyBusyState(window.ViewModel.Strings.ReadingText);
+        if (HasFlag(args, "--report-failure"))
+            window.ViewModel.LoadDemoReport(true);
+        else if (HasFlag(args, "--report-ok"))
+            window.ViewModel.LoadDemoReport(false);
+
         if (HasFlag(args, "--shot"))
         {
             // render off-screen at the agreed size so the capture is never clamped to the runner's screen
@@ -65,6 +74,17 @@ public partial class App : Application
             window.ViewModel.IsDark = true;
             ThemeService.Apply(true);
         }
+
+        var langIndex = IndexOfFlag(args, "--lang");
+        if (langIndex >= 0 && langIndex + 1 < args.Length)
+            window.ViewModel.ApplyLanguage(!string.Equals(args[langIndex + 1], "en", StringComparison.OrdinalIgnoreCase));
+
+        var searchIndex = IndexOfFlag(args, "--search");
+        if (searchIndex >= 0 && searchIndex + 1 < args.Length)
+            window.ViewModel.SearchText = args[searchIndex + 1];
+
+        if (HasFlag(args, "--show-same"))
+            window.ViewModel.ShowIdentical = true;
 
         var tabIndex = IndexOfFlag(args, "--tab");
         if (tabIndex >= 0 && tabIndex + 1 < args.Length && int.TryParse(args[tabIndex + 1], out var tab))
@@ -98,33 +118,54 @@ public partial class App : Application
             const int height = 660;
             window.UpdateLayout();
 
-            // Render the window content as a standalone visual at the agreed size.
-            // The runner's screen can be smaller than 1366 wide, and a window that the OS
-            // clamped would clip the right-hand controls; a detached visual cannot be clamped.
             var root = window.Content as FrameworkElement;
-            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            var background = Application.Current.TryFindResource("WindowBg") as Brush ?? Brushes.White;
+            var canvas = new Grid { Width = width, Height = height, Background = background };
+
             if (root != null)
             {
                 window.Content = null;
-                var background = Application.Current.TryFindResource("WindowBg") as Brush ?? Brushes.White;
-                var host = new Border
-                {
-                    Width = width,
-                    Height = height,
-                    Background = background,
-                    DataContext = window.DataContext,
-                    Child = root
-                };
-                host.Measure(new Size(width, height));
-                host.Arrange(new Rect(0, 0, width, height));
-                host.UpdateLayout();
-                AppLog.Info("Capture: host " + host.ActualWidth + "x" + host.ActualHeight + " root " + root.ActualWidth + "x" + root.ActualHeight);
-                bmp.Render(host);
+                canvas.Children.Add(root);
             }
-            else
+
+            var all = Environment.GetCommandLineArgs();
+            var screenIndex = IndexOfFlag(all, "--screen");
+            var screen = screenIndex >= 0 && screenIndex + 1 < all.Length ? all[screenIndex + 1] : "";
+
+            Window? dialog = screen switch
             {
-                bmp.Render(window);
+                "options" => new Views.OptionsWindow(),
+                "about" => new Views.AboutWindow(),
+                "connection" => new Views.ConnectionDialog(null),
+                _ => null
+            };
+
+            if (dialog != null)
+            {
+                dialog.UpdateLayout();
+                var dlgRoot = dialog.Content as FrameworkElement;
+                dialog.Content = null;
+                if (dlgRoot != null)
+                {
+                    dlgRoot.Width = dialog.Width;
+                    dlgRoot.Height = dialog.Height;
+                    dlgRoot.DataContext = dialog.DataContext;
+                    dlgRoot.HorizontalAlignment = HorizontalAlignment.Center;
+                    dlgRoot.VerticalAlignment = VerticalAlignment.Center;
+                    var scrim = new Border { Background = new SolidColorBrush(Color.FromArgb(96, 12, 16, 24)) };
+                    canvas.Children.Add(scrim);
+                    canvas.Children.Add(dlgRoot);
+                }
             }
+
+            canvas.Measure(new Size(width, height));
+            canvas.Arrange(new Rect(0, 0, width, height));
+            canvas.UpdateLayout();
+            (window as MainWindow)?.ScrollScriptToSelection();
+            canvas.UpdateLayout();
+
+            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(canvas);
 
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bmp));

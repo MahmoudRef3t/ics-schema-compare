@@ -9,7 +9,8 @@ public enum ObjectKind
     View = 2,
     StoredProcedure = 3,
     Function = 4,
-    Trigger = 5
+    Trigger = 5,
+    Synonym = 6
 }
 
 public enum DiffStatus
@@ -30,6 +31,7 @@ public static class ObjectKindText
         ObjectKind.StoredProcedure => "Stored Procedures",
         ObjectKind.Function => "Functions",
         ObjectKind.Trigger => "Triggers",
+        ObjectKind.Synonym => "Synonyms",
         _ => kind.ToString()
     };
 
@@ -41,6 +43,7 @@ public static class ObjectKindText
         ObjectKind.StoredProcedure => "Stored Procedure",
         ObjectKind.Function => "Function",
         ObjectKind.Trigger => "Trigger",
+        ObjectKind.Synonym => "Synonym",
         _ => kind.ToString()
     };
 }
@@ -151,7 +154,7 @@ public sealed class DbObject
     public bool IsEncrypted { get; set; }
     public TableInfo Table { get; set; } = new();
 
-    public string FullName => string.IsNullOrEmpty(Schema) ? Name : Schema + "." + Name;
+    public string FullName => Kind == ObjectKind.Schema || string.IsNullOrEmpty(Schema) ? Name : Schema + "." + Name;
     public string Key => ((int)Kind) + "|" + Schema.ToUpperInvariant() + "|" + Name.ToUpperInvariant();
     public string KindText => ObjectKindText.Singular(Kind);
 }
@@ -191,7 +194,7 @@ public sealed class DiffEntry
     public DiffStatus Status { get; set; }
     public List<string> Details { get; set; } = new();
 
-    public string FullName => string.IsNullOrEmpty(Schema) ? Name : Schema + "." + Name;
+    public string FullName => Kind == ObjectKind.Schema || string.IsNullOrEmpty(Schema) ? Name : Schema + "." + Name;
     public string Key => ((int)Kind) + "|" + Schema.ToUpperInvariant() + "|" + Name.ToUpperInvariant();
     public string KindText => ObjectKindText.Singular(Kind);
 }

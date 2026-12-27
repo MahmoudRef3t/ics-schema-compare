@@ -224,6 +224,25 @@ public sealed class SchemaReader
         await ReadModulesAsync(conn, snapshot, ObjectKind.Function, "FN", "SELECT s.name, o.name, m.definition, m.uses_ansi_nulls, m.uses_quoted_identifier FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.sql_modules m ON m.object_id = o.object_id WHERE o.type IN ('FN','IF','TF') ORDER BY s.name, o.name", ct);
         progress?.Report("قراءة الـ stored procedures…");
         await ReadModulesAsync(conn, snapshot, ObjectKind.StoredProcedure, "P", "SELECT s.name, o.name, m.definition, m.uses_ansi_nulls, m.uses_quoted_identifier FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.sql_modules m ON m.object_id = o.object_id WHERE o.type = 'P' ORDER BY s.name, o.name", ct);
+        progress?.Report("قراءة الـ synonyms…");
+        await using (var cmd = new SqlCommand(
+            "SELECT s.name, sy.name, sy.base_object_name FROM sys.synonyms sy " +
+            "JOIN sys.schemas s ON s.schema_id = sy.schema_id ORDER BY s.name, sy.name", conn))
+        {
+            cmd.CommandTimeout = CommandTimeout;
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+            {
+                snapshot.Objects.Add(new DbObject
+                {
+                    Kind = ObjectKind.Synonym,
+                    Schema = r.GetString(0),
+                    Name = r.GetString(1),
+                    ModuleDefinition = r.IsDBNull(2) ? "" : r.GetString(2)
+                });
+            }
+        }
+
         progress?.Report("قراءة الـ triggers…");
         await ReadModulesAsync(conn, snapshot, ObjectKind.Trigger, "TR", "SELECT s.name, o.name, m.definition, m.uses_ansi_nulls, m.uses_quoted_identifier FROM sys.objects o JOIN sys.schemas s ON s.schema_id = o.schema_id JOIN sys.sql_modules m ON m.object_id = o.object_id WHERE o.type = 'TR' ORDER BY s.name, o.name", ct);
 

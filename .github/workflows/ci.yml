@@ -42,6 +42,59 @@ jobs:
       - name: Unit tests + live SQL Server test
         run: dotnet test tests/IcsSchemaCompare.Tests/IcsSchemaCompare.Tests.csproj -c Release --logger "console;verbosity=normal"
 
+  scale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "IcsTest!Passw0rd"
+          MSSQL_PID: Developer
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'IcsTest!Passw0rd' -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Generate the large schema (575 tables, 3,240 procedures, 83 views, 85 triggers, 27 schemas)
+        run: python3 tests/scale/gen.py --out /tmp/sql
+      - name: Load it into SQL Server (compat level 100)
+        run: |
+          set -euo pipefail
+          cid=$(docker ps --filter "ancestor=mcr.microsoft.com/mssql/server:2022-latest" --format '{{.ID}}' | head -1)
+          echo "container: $cid"
+          docker exec "$cid" mkdir -p /tmp/sql
+          docker cp /tmp/sql/. "$cid:/tmp/sql"
+          for f in 01_src 02_ident 03_tgt 04_variant; do
+            echo "== $f"
+            docker exec "$cid" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$ICS_TEST_SQL_PASSWORD" -C -b -t 1800 -i "/tmp/sql/$f.sql" 2>&1 | tail -3
+          done
+      - name: Run the eight scale checks
+        env:
+          ICS_SQL_SERVER: "127.0.0.1,1433"
+          ICS_SQL_USER: sa
+          ICS_SQL_PASSWORD: "IcsTest!Passw0rd"
+          ICS_MANIFEST: /tmp/sql/manifest.json
+        run: dotnet run --project tests/IcsSchemaCompare.ScaleTests/IcsSchemaCompare.ScaleTests.csproj -c Release
+      - name: Upload the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ics-scale-evidence
+          path: |
+            scale-report.txt
+            scale-report.json
+            sync-script.sql
+            undo-script.sql
+
   windows:
     runs-on: windows-latest
     steps:
@@ -64,11 +117,40 @@ jobs:
       - name: Render screenshots of the real window
         shell: pwsh
         run: |
+          Add-Type -AssemblyName System.Drawing
           New-Item -ItemType Directory -Force -Path screenshots | Out-Null
-          & ".\publish\IcsSchemaCompare.exe" --demo --shot "screenshots\main.png" --tab 0
-          & ".\publish\IcsSchemaCompare.exe" --demo --shot "screenshots\undo.png" --tab 1
-          & ".\publish\IcsSchemaCompare.exe" --demo --shot "screenshots\dark.png" --tab 0 --dark
-          Get-ChildItem screenshots
+          $shots = @(
+            @{ f = "01-connection-ar-light.png";            a = @() },
+            @{ f = "02-connection-ar-dark.png";             a = @("--dark") },
+            @{ f = "03-connection-en-light.png";            a = @("--lang", "en") },
+            @{ f = "04-connection-dialog-ar-light.png";     a = @("--screen", "connection") },
+            @{ f = "05-compare-running-ar-light.png";       a = @("--demo", "--state", "running") },
+            @{ f = "06-compare-running-ar-dark.png";        a = @("--demo", "--state", "running", "--dark") },
+            @{ f = "07-result-sync-script-ar-light.png";    a = @("--demo", "--tab", "0") },
+            @{ f = "08-result-sync-script-ar-dark.png";     a = @("--demo", "--tab", "0", "--dark") },
+            @{ f = "09-result-sync-script-en-light.png";    a = @("--demo", "--tab", "0", "--lang", "en") },
+            @{ f = "10-result-sync-script-en-dark.png";     a = @("--demo", "--tab", "0", "--lang", "en", "--dark") },
+            @{ f = "11-undo-script-ar-light.png";           a = @("--demo", "--tab", "1") },
+            @{ f = "12-undo-script-en-light.png";           a = @("--demo", "--tab", "1", "--lang", "en") },
+            @{ f = "13-report-before-run-ar-light.png";     a = @("--demo", "--tab", "2") },
+            @{ f = "14-report-after-run-ar-light.png";      a = @("--demo", "--report-failure") },
+            @{ f = "15-report-after-run-en-light.png";      a = @("--demo", "--report-failure", "--lang", "en") },
+            @{ f = "16-options-ar-light.png";               a = @("--demo", "--screen", "options") },
+            @{ f = "17-options-ar-dark.png";                a = @("--demo", "--screen", "options", "--dark") },
+            @{ f = "18-about-ar-light.png";                 a = @("--demo", "--screen", "about") },
+            @{ f = "19-about-en-light.png";                 a = @("--demo", "--screen", "about", "--lang", "en") }
+          )
+          foreach ($s in $shots) {
+            $path = "screenshots\$($s.f)"
+            $argv = @("--shot", $path) + $s.a
+            & ".\publish\IcsSchemaCompare.exe" @argv
+            if (-not (Test-Path $path)) { throw "missing screenshot $($s.f)" }
+            $img = [System.Drawing.Image]::FromFile((Resolve-Path $path))
+            if ($img.Width -ne 1366 -or $img.Height -ne 660) { throw "$($s.f) is $($img.Width)x$($img.Height)" }
+            $img.Dispose()
+          }
+          Get-ChildItem screenshots | Select-Object Name, Length
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -81,7 +163,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $files = @("publish/IcsSchemaCompare.exe", "screenshots/main.png", "screenshots/undo.png", "screenshots/dark.png")
+          $files = @("publish/IcsSchemaCompare.exe") + (Get-ChildItem screenshots/*.png | ForEach-Object { $_.FullName })
           gh release view trial *> $null
           if ($LASTEXITCODE -ne 0) {
             gh release create trial $files --title "ICS Schema Compare - trial build" --notes "Framework-dependent single exe (needs the .NET 8 Desktop Runtime). Screenshots are rendered from the real WPF window during this CI run."

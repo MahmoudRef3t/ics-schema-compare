@@ -123,6 +123,22 @@ public partial class MainWindow : Window
         }
     }
 
+    private void Options_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OptionsWindow { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        var settings = ConnectionStore.Load();
+        ThemeService.Apply(settings.DarkMode);
+        ViewModel.IsDark = settings.DarkMode;
+        ViewModel.ShowIdentical = settings.ShowIdentical;
+        ViewModel.ApplyLanguage(settings.Arabic);
+    }
+
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        new AboutWindow { Owner = this }.ShowDialog();
+    }
+
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
     private void Maximize_Click(object sender, RoutedEventArgs e)

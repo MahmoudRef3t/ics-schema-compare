@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>IcsSchemaCompare.ScaleTests</RootNamespace>
+    <AssemblyName>IcsSchemaCompare.ScaleTests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/IcsSchemaCompare.Core/IcsSchemaCompare.Core.csproj" />
+  </ItemGroup>
+</Project>

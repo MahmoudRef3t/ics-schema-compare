@@ -51,6 +51,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             new(ObjectKind.View, "Views", Strings),
             new(ObjectKind.Trigger, "Triggers", Strings),
             new(ObjectKind.Function, "Functions", Strings),
+            new(ObjectKind.Synonym, "Synonyms", Strings),
             new(ObjectKind.Schema, "Schemas", Strings)
         };
 
@@ -799,6 +800,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         SaveSettings();
     }
 
+    public void ApplyLanguage(bool arabic) => SetLanguage(arabic);
+
     private void SetLanguage(bool arabic)
     {
         if (Strings.IsArabic == arabic) return;
@@ -820,6 +823,45 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RefreshCommand.RaiseCanExecuteChanged();
         RunCommand.RaiseCanExecuteChanged();
         Raise(nameof(CanRun));
+    }
+
+    public void ApplyBusyState(string message)
+    {
+        Busy = true;
+        StatusText = message;
+    }
+
+    public void LoadDemoReport(bool withFailure)
+    {
+        ReportRows.Clear();
+        var rows = new (string obj, bool ok, string msg)[]
+        {
+            ("Schema 102", true, "CREATE SCHEMA [102]"),
+            ("Table dbo.ACC_T00", true, "ALTER TABLE [dbo].[ACC_T00] ADD [BRANCH_ID] int NULL"),
+            ("Stored Procedure dbo.SP_GL_POST", true, "ALTER PROCEDURE [dbo].[SP_GL_POST]"),
+            ("Stored Procedure dbo.SP_ACC_SAVE", true, "ALTER PROCEDURE [dbo].[SP_ACC_SAVE]"),
+            ("View dbo.VW_ACC_01", false, "ALTER VIEW [dbo].[VW_ACC_01] — Cannot alter 'dbo.VW_ACC_01' because it is being referenced by object 'SP_REP_TRIAL_BALANCE'."),
+            ("Stored Procedure dbo.SP_ACC_STATEMENT", true, "ALTER PROCEDURE [dbo].[SP_ACC_STATEMENT]"),
+            ("Trigger dbo.TR_ACC_01", true, "ALTER TRIGGER [dbo].[TR_ACC_01]")
+        };
+        int i = 0;
+        foreach (var row in rows)
+        {
+            i++;
+            ReportRows.Add(new ReportRowViewModel
+            {
+                Index = i,
+                ObjectLabel = row.obj,
+                Success = row.ok || !withFailure,
+                StatusText = row.ok || !withFailure ? Strings.OkText : Strings.FailedText,
+                Message = row.msg,
+                DurationText = (row.ok ? 34 : 41) + " ms"
+            });
+        }
+        ActiveTab = 2;
+        StatusText = withFailure
+            ? Strings.DoneText + " — 1 " + Strings.FailedText + " · 6/7"
+            : Strings.DoneText + " · 7/7";
     }
 
     // ---------- demo data for screenshots / smoke ----------

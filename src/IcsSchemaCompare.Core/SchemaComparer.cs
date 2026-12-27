@@ -35,6 +35,7 @@ public sealed class SchemaComparer
             if (s == null) entry.Status = DiffStatus.OnlyInTarget;
             else if (t == null) entry.Status = DiffStatus.OnlyInSource;
             else if (entry.Kind == ObjectKind.Table) entry.Status = CompareTable(s, t, entry.Details);
+            else if (entry.Kind == ObjectKind.Synonym) entry.Status = CompareSynonym(s, t, entry.Details);
             else entry.Status = CompareModule(s, t, entry.Details);
 
             result.Entries.Add(entry);
@@ -48,11 +49,26 @@ public sealed class SchemaComparer
         return result;
     }
 
+    private static DiffStatus CompareSynonym(DbObject s, DbObject t, List<string> details)
+    {
+        if (!string.Equals(SqlText.Normalize(s.ModuleDefinition), SqlText.Normalize(t.ModuleDefinition), StringComparison.Ordinal))
+        {
+            details.Add("Synonym target changed: " + t.ModuleDefinition + " -> " + s.ModuleDefinition);
+            return DiffStatus.Different;
+        }
+        return DiffStatus.Same;
+    }
+
     private static DiffStatus CompareModule(DbObject s, DbObject t, List<string> details)
     {
+        if (s.IsEncrypted && t.IsEncrypted)
+        {
+            details.Add("Encrypted on both sides - body cannot be compared, treated as unchanged");
+            return DiffStatus.Same;
+        }
         if (s.IsEncrypted || t.IsEncrypted)
         {
-            details.Add("Encrypted module - body cannot be compared");
+            details.Add("Encrypted on one side only - the body cannot be compared or scripted");
             return DiffStatus.Different;
         }
         var changed = false;
